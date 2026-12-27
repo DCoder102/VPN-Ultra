@@ -7,7 +7,7 @@ case "${1:-menu}" in
     echo 'vpn-ultra [menu|status|doctor|logs|start|stop|restart|backup [file]|restore file|version]'
     echo 'The menu includes certificates, ports, credentials, firewall, Xray and geodata.'
     ;;
-  version|-v) echo 'VPN Ultra 1.1.0-rc.1';;
+  version|-v) echo 'VPN Ultra 1.1.0';;
   status) systemctl --no-pager status x-ui.service vpn-ultra.service;;
   doctor)
     failed=0

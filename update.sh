@@ -1,5 +1,7 @@
 #!/bin/bash
 
+export VPN_ULTRA_REPO="${VPN_ULTRA_REPO:-DCoder102/VPN-Ultra}"
+
 red='\033[0;31m'
 green='\033[0;32m'
 blue='\033[0;34m'

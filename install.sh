@@ -1,5 +1,7 @@
 #!/bin/bash
 
+export VPN_ULTRA_REPO="${VPN_ULTRA_REPO:-DCoder102/VPN-Ultra}"
+
 red='\033[0;31m'
 green='\033[0;32m'
 blue='\033[0;34m'
@@ -2426,7 +2428,7 @@ install_x-ui() {
 
     # A local Ultra package supports private repositories without a token on the host.
     if [[ -n "${ultra_package:-}" ]]; then
-        tag_version=v1.1.0-rc.1
+        tag_version=v1.1.0
         local expected actual
         expected=$(awk 'NR==1 {print $1}' "${ultra_package}.sha256") || exit 1
         cp -- "$ultra_package" "$archive" || exit 1

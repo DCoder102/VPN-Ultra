@@ -1,4 +1,4 @@
-# VPN Ultra 1.1.0-rc.1 administration
+# VPN Ultra 1.1.0 administration
 
 ## Services
 
@@ -16,7 +16,7 @@ Use `vpn-ultra backup` and `vpn-ultra restore FILE` with SQLite. These commands 
 
 ## Network access
 
-Set XUI_SERVER_IP for installation behind NAT. Public IP discovery uses HTTPS to ipify and discloses the contacting IP to that provider. VPN_ULTRA_LOCAL_IP_ONLY=1 skips the automatic public lookup. Set service environment variables in the systemd environment file as well as in the installer shell. Online panel update checks require VPN_ULTRA_ONLINE_UPDATES=1 and a configured VPN_ULTRA_REPO in owner/repository form. Use the local package while private. No repository token is bundled. Xray and geodata downloads, certificates, system packages, configured bots, nodes and external subscription sources have their own network requirements.
+Set XUI_SERVER_IP for installation behind NAT. Public IP discovery uses HTTPS to ipify and discloses the contacting IP to that provider. VPN_ULTRA_LOCAL_IP_ONLY=1 skips the automatic public lookup. Set service environment variables in the systemd environment file as well as in the installer shell. Online panel update checks require VPN_ULTRA_ONLINE_UPDATES=1 and a configured VPN_ULTRA_REPO in owner/repository form. The default release repository is DCoder102/VPN-Ultra. No repository token is bundled. Xray and geodata downloads, certificates, system packages, configured bots, nodes and external subscription sources have their own network requirements.
 
 ## Build and verification
 

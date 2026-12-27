@@ -1,5 +1,7 @@
 #!/bin/bash
 
+export VPN_ULTRA_REPO="${VPN_ULTRA_REPO:-DCoder102/VPN-Ultra}"
+
 red='\033[0;31m'
 green='\033[0;32m'
 blue='\033[0;34m'
@@ -866,7 +868,7 @@ replace_xui_script() {
 # The menu must match the installed panel, so update it from that release's
 # tag; fall back to main only when no script is published for the version.
 installed_script_url() {
-    echo "https://raw.githubusercontent.com/${VPN_ULTRA_REPO:?Set VPN_ULTRA_REPO to the project owner/repository}/v1.1.0-rc.1/x-ui.sh"
+    echo "https://raw.githubusercontent.com/${VPN_ULTRA_REPO:?Set VPN_ULTRA_REPO to the project owner/repository}/v1.1.0/x-ui.sh"
 }
 
 update_menu() {
@@ -4527,7 +4529,7 @@ show_usage() {
 show_menu() {
     echo -e "
 ╔────────────────────────────────────────────────╗
-│  ${green}VPN Ultra 1.1.0-rc.1 Management${plain}                │
+│  ${green}VPN Ultra 1.1.0 Management${plain}                │
 │  ${green}0.${plain} Exit Script                               │
 │────────────────────────────────────────────────│
 │  ${green}1.${plain} Install                                   │

@@ -1,14 +1,14 @@
-# VPN Ultra 1.1.0-rc.1
+# VPN Ultra 1.1.0
 
-پنل مدیریت VPN برای لینوکس. این بستهٔ خصوصی برای آزمایش روی ماشین مجازی اختصاصی با پردازندهٔ x86-64 و systemd آماده شده است. اعتبارسنجی همهٔ پروتکل‌ها و بازیابی کامل سرور هنوز ادامه دارد.
+پنل مدیریت VPN برای لینوکس. بستهٔ حاضر برای پردازندهٔ x86-64 و systemd آماده شده است. نصب و بازیابی SQLite روی Debian 12 و اتصال OpenVPN و OpenConnect در حالت AnyConnect آزمایش شده‌اند. اتصال سرتاسری MTProto هنوز تأیید نشده است.
 
 ## نصب محلی
 
-از انتشار خصوصی، فایل ZIP لینوکس و SHA256SUMS را دریافت و مقدار هش را با اطلاعات انتشار مقایسه کنید. در یک پوشهٔ خالی و قابل اعتماد روی ماشین آزمایشی اجرا کنید.
+از [صفحهٔ انتشار](https://github.com/DCoder102/VPN-Ultra/releases/tag/v1.1.0) فایل ZIP لینوکس و SHA256SUMS را دریافت کنید. در یک پوشهٔ خالی و قابل اعتماد روی ماشین آزمایشی اجرا کنید. اگر بررسی هش ناموفق بود، نصب را متوقف کنید.
 
 ```bash
-sha256sum VPN-Ultra-v1.1.0-rc.1-linux-amd64.zip
-unzip VPN-Ultra-v1.1.0-rc.1-linux-amd64.zip
+grep 'linux-amd64.zip$' SHA256SUMS | sha256sum -c -
+unzip VPN-Ultra-v1.1.0-linux-amd64.zip
 sha256sum -c x-ui-linux-amd64.tar.gz.sha256
 sudo bash install.sh
 sudo vpn-ultra doctor

@@ -47,7 +47,7 @@ digest=hashlib.sha256(archive.read_bytes()).hexdigest()
 (output/(base.name+'.sha256')).write_text(digest+'  '+base.name+'\n')
 (output/'install.sh').write_bytes((root/'install.sh').read_bytes())
 print(archive, digest)
-bundle = output / f"VPN-Ultra-v1.1.0-rc.1-linux-{arch}.zip"
+bundle = output / f"VPN-Ultra-v1.1.0-linux-{arch}.zip"
 with zipfile.ZipFile(bundle, 'w', compression=zipfile.ZIP_STORED) as zipped:
     for path in (archive, output/(base.name+'.sha256'), output/'install.sh',
                  root/'README.md', root/'NOTICE.md', root/'LICENSE'):
