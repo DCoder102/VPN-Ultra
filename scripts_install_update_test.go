@@ -722,7 +722,7 @@ func TestInstallStagesArchiveBeforeRemovingExisting(t *testing.T) {
 		{name: "failed custom restore retains the custom backup", mode: "restore_failure", wantMsg: "backup retained at", wantBackup: true},
 		{name: "failed backup enumeration retains the custom backup", mode: "find_failure", wantMsg: "backup retained at", wantBackup: true},
 		{name: "legacy archive need not bundle the separately downloaded CLI", mode: "legacy", wantMsg: "pre-v3.8.0", wantStart: true},
-		{name: "private Ultra bundle works without network", mode: "local", wantMsg: "v1.1.0", wantStart: true},
+		{name: "private Ultra bundle works without network", mode: "local", wantMsg: "v1.2.0", wantStart: true},
 		{name: "private Ultra digest mismatch preserves live install", mode: "local_bad", wantMsg: "Ultra archive checksum mismatch", preStop: true},
 		{name: "rolling release with valid checksum installs", mode: "rolling", wantMsg: "Checksum verified:", wantStart: true},
 		{name: "linked bin directory custom files are preserved", mode: "linked_bin", wantMsg: "Restored custom file", wantStart: true},

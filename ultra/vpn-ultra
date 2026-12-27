@@ -3,11 +3,12 @@ set -euo pipefail
 umask 077
 if [[ $EUID -ne 0 ]]; then echo "Run vpn-ultra with sudo." >&2; exit 1; fi
 case "${1:-menu}" in
+  sing-box) shift; exec bash /usr/local/x-ui/sing-box.sh "$@" ;;
   help|--help|-h)
-    echo 'vpn-ultra [menu|status|doctor|logs|start|stop|restart|backup [file]|restore file|version]'
+    echo 'vpn-ultra [menu|sing-box|status|doctor|logs|start|stop|restart|backup [file]|restore file|version]'
     echo 'The menu includes certificates, ports, credentials, firewall, Xray and geodata.'
     ;;
-  version|-v) echo 'VPN Ultra 1.1.0';;
+  version|-v) echo 'VPN Ultra 1.2.0';;
   status) systemctl --no-pager status x-ui.service vpn-ultra.service;;
   doctor)
     failed=0

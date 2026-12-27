@@ -42,6 +42,10 @@ func Register(api *gin.RouterGroup) {
 
 func forward(c *gin.Context) {
 	op := c.Param("operation")
+	if op == "/sing-box" && c.Request.Method == "GET" {
+		c.JSON(200, gin.H{"success": true, "obj": boxReady()})
+		return
+	}
 	if op == "/access" {
 		access(c)
 		return

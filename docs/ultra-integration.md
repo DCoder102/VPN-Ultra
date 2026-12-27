@@ -1,4 +1,4 @@
-# VPN Ultra 1.1.0 administration
+# VPN Ultra 1.2.0 administration
 
 ## Services
 
@@ -8,7 +8,7 @@ The VPN catalog includes OpenVPN, OpenConnect (AnyConnect protocol), SSH, WireGu
 
 ## Identity and data
 
-The primary clients table owns the account. vpn_access stores the selected VPN inbounds, generated login credentials and a private mapping key. The server checks the primary subscription before routing a request to its VPN profile. Treat every subscription link as a secret. The VPN profile path appends /vpn to the original subscription URL. Different clients may require different import formats. VPN-only users are created via the Clients page. For mixed users the panel saves the main record before VPN assignment. If the second step fails, reopen the saved user and retry the VPN selection. A background job reconciles changes and revocations. Usage accounting remains separate across engines.
+The primary clients table owns the account. vpn_access stores the selected VPN inbounds, generated login credentials and a private mapping key. The server checks the primary subscription before routing a request to its VPN profile. Treat every subscription link as a secret. The VPN profile path appends /vpn to the original subscription URL. Different clients may require different import formats. VPN-only users are created via the Clients page. For mixed users the panel saves the main record before VPN assignment. If the second step fails, reopen the saved user and retry the VPN selection. A background job reconciles changes and revocations. The panel adds traffic deltas from the VPN worker and optional sing-box API to the primary traffic row. A restart between polls can drop usage. Keep TCP port 19867 private on the local host.
 
 The worker maintains an ephemeral SQLite working copy in /run. The vpn_runtime row stores a snapshot inside the panel database after writes, periodically and during normal shutdown. Unflushed changes can be lost on abrupt shutdown. Legacy worker data is imported at first startup if no snapshot exists. Review legacy users and reassign them manually. Matching names alone do not link accounts. Retain the old database until migration is verified.
 

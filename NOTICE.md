@@ -7,7 +7,7 @@ The original copyrights and license notices remain with the respective authors.
 
 - [MHSanaei/3x-ui v3.13.0](https://github.com/MHSanaei/3x-ui/tree/522ad1e4b1da642e3acb3c22af0e920b585ca5ce), GPLv3. The panel, UI, installer, service and update scripts have been modified for VPN Ultra.
 - [Sir-MmD/vpn-ui v1.9.4](https://github.com/Sir-MmD/vpn-ui/tree/8044e0ad45c60149439546ea0fd99371a4d3c03d), GPLv3. The source archive under ultra/vendor, the transformation in ultra/prepare.py and the Go files under ultra/_worker together define the VPN worker. Its web server, startup sequence, service management, SSH listener and public entry points have been changed.
-- The panel source, worker source, dependency manifests, integration tests and build scripts accompany tag v1.1.0 in the release repository.
+- The panel source, worker source, dependency manifests, integration tests and build scripts accompany tag v1.2.0 in the release repository.
 
 The GPL notice for this project does not replace the licenses of independently
 distributed programs, data files or libraries. The x-ui/bin folder carries the

@@ -1,11 +1,8 @@
-# VPN Ultra 1.1.0
+# VPN Ultra 1.2.0
 
-Release for Linux amd64 with systemd. Verify SHA256SUMS, extract the Linux ZIP and run the local installer from the extracted directory.
+- Optional sing-box 1.14.11 service with AnyTLS and NaiveProxy. Supply a valid TLS certificate and private key with vpn-ultra sing-box install.
+- Client traffic includes incremental VPN and sing-box counters. Polling is periodic. Restarts and resets between samples may lose usage.
+- The web client form offers both listeners after service setup.
+- A one-command installer verifies the release files before installation.
 
-- Select Xray and VPN inbounds for one client, including VPN-only accounts.
-- Persist VPN state in the main database and reconcile disabled and deleted accounts.
-- Manage services and SQLite backups with vpn-ultra.
-- Pass the worker database path to OpenVPN authentication hooks.
-- Remove panel advertising and configure the panel update repository explicitly.
-
-Keep a backup before upgrading. Existing separate users need manual review. Traffic totals remain separate across engines. Tested on Debian 12 amd64 with SQLite. The OpenConnect client in AnyConnect mode passed. The proprietary Cisco client was not tested. Telegram MTProto timed out. PostgreSQL recovery and other kernels need validation. See README.md and docs/ultra-integration.md before use.
+Linux amd64 with systemd. Back up the database, certificate files and system configuration before upgrading. Existing separate users need manual review. Both protocols passed standalone Linux HTTPS transfer tests. Full panel integration, production accounting and PostgreSQL recovery still need evaluation. The earlier Telegram MTProto connection test timed out.

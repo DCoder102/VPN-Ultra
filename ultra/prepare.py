@@ -49,7 +49,7 @@ edit("main.go", "func main() {", """func main() {
     }
     switch os.Args[1] {
     case "-v", "--version", "version":
-        fmt.Println("VPN Ultra worker 1.1.0")
+        fmt.Println("VPN Ultra worker 1.2.0")
         return
     case "openvpn-auth", "openvpn-connect", "openvpn-disconnect", "openvpn-evict":
         // OpenVPN clears the environment of auth/connect/disconnect hooks.

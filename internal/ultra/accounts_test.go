@@ -71,6 +71,36 @@ func TestPrimaryClientAccess(t *testing.T) {
 	if !ok || p.Login != first.Login || len(p.Inbounds) != 2 {
 		t.Fatal("subscription unavailable")
 	}
+	vpn := map[string]bytesUsed{p.Login: {4, 6}}
+	box := map[string]bytesUsed{p.Login: {3, 7}}
+	if err := mergeUsage(db, p, r.Email, vpn, box); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.First(&p, "client_id=?", r.Id).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := mergeUsage(db, p, r.Email, vpn, box); err != nil {
+		t.Fatal(err)
+	}
+	r.TotalGB = 20
+	if withinQuota(db, r) {
+		t.Fatal("combined quota was not enforced")
+	}
+	r.TotalGB = 21
+	if !withinQuota(db, r) {
+		t.Fatal("duplicate count")
+	}
+	if err := db.Exec("UPDATE client_traffics SET up=0,down=0 WHERE email=?", r.Email).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := mergeUsage(db, p, r.Email, vpn, box); err != nil {
+		t.Fatal(err)
+	}
+	r.TotalGB = 1
+	if !withinQuota(db, r) {
+		t.Fatal("reset replayed usage")
+	}
+	r.TotalGB = 0
 	if _, _, ok := AccessForSub(p.WorkerKey); ok {
 		t.Fatal("internal token exposed")
 	}
@@ -100,5 +130,21 @@ func TestPrimaryClientAccess(t *testing.T) {
 	var count int64
 	if err := db.Model(&model.VPNAccess{}).Count(&count).Error; err != nil || count != 0 {
 		t.Fatal("stale binding", err)
+	}
+}
+
+func TestBoxConfig(t *testing.T) {
+	if boxConfig(nil) != nil {
+		t.Fatal("empty listener")
+	}
+	data := boxConfig([]model.VPNAccess{{Login: "user", Password: "test-password", Inbounds: []int{anyID, naiveID}}})
+	var cfg struct {
+		Inbounds []struct {
+			Type  string
+			Users []map[string]string
+		}
+	}
+	if json.Unmarshal(data, &cfg) != nil || len(cfg.Inbounds) != 2 || cfg.Inbounds[0].Users[0]["name"] != "user" || cfg.Inbounds[1].Users[0]["username"] != "user" {
+		t.Fatal("invalid listeners")
 	}
 }

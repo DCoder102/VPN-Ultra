@@ -113,6 +113,10 @@ func access(c *gin.Context) {
 		reply(nil, errors.New("invalid VPN inbound"))
 		return
 	}
+	if err := checkBox(ids); err != nil {
+		reply(nil, err)
+		return
+	}
 	if fresh && len(ids) == 0 {
 		reply(nil, nil)
 		return
@@ -155,7 +159,8 @@ func undo(p model.VPNAccess, r *model.ClientRecord) {
 }
 
 func apply(ctx context.Context, p model.VPNAccess, r *model.ClientRecord) error {
-	data := map[string]any{"email": p.Login, "vpnUsername": p.Login, "password": p.Password, "enable": active(r) && len(p.Inbounds) > 0, "subId": p.WorkerKey, "expiryTime": r.ExpiryTime, "limitIp": r.LimitIP, "totalGB": r.TotalGB}
+	p.Inbounds = slices.DeleteFunc(slices.Clone(p.Inbounds), boxID)
+	data := map[string]any{"email": p.Login, "vpnUsername": p.Login, "password": p.Password, "enable": active(r) && len(p.Inbounds) > 0, "subId": p.WorkerKey, "expiryTime": r.ExpiryTime, "limitIp": r.LimitIP, "totalGB": 0}
 	b, _ := json.Marshal(map[string]any{"clients": []any{data}})
 	form := url.Values{"settings": {string(b)}}
 	for _, id := range p.Inbounds {
@@ -193,20 +198,41 @@ func SyncClients() {
 	}
 	defer accounts.Unlock()
 	var ps []model.VPNAccess
-	if db.Find(&ps).Error != nil || len(ps) == 0 {
+	if db.Order("client_id").Find(&ps).Error != nil {
+		return
+	}
+	if len(ps) == 0 {
+		syncBox(nil)
 		return
 	}
 	var clients []model.ClientRecord
-	if db.Table("clients").Select("clients.id,clients.enable,clients.created_at,clients.limit_ip,clients.total_gb,clients.expiry_time").Joins("JOIN vpn_access ON clients.id=vpn_access.client_id").Scan(&clients).Error != nil {
+	if db.Table("clients").Select("clients.id,clients.email,clients.enable,clients.created_at,clients.limit_ip,clients.total_gb,clients.expiry_time").Joins("JOIN vpn_access ON clients.id=vpn_access.client_id").Scan(&clients).Error != nil {
 		return
 	}
 	known := map[int]model.ClientRecord{}
 	for _, r := range clients {
 		known[r.Id] = r
 	}
+	vpn := readVPN()
+	var box map[string]bytesUsed
+	if boxReady() {
+		box = readBox()
+	}
+	var allowed []model.VPNAccess
 	for _, p := range ps {
 		r, ok := known[p.ClientID]
 		gone := !ok || r.CreatedAt != p.Created
+		if !gone {
+			if err := mergeUsage(db, p, r.Email, vpn, box); err != nil {
+				logger.Warning("traffic sync pending for client ", r.Id)
+			}
+			if !withinQuota(db, &r) {
+				r.Enable = false
+			}
+			if active(&r) {
+				allowed = append(allowed, p)
+			}
+		}
 		if gone {
 			p.Inbounds = nil
 			r.Enable = false
@@ -226,6 +252,14 @@ func SyncClients() {
 			accounts.applied[p.WorkerKey] = state
 		}
 	}
+	syncBox(allowed)
+}
+func withinQuota(db *gorm.DB, r *model.ClientRecord) bool {
+	if r.TotalGB <= 0 {
+		return true
+	}
+	var t xray.ClientTraffic
+	return db.Select("up,down").Where("email=?", r.Email).First(&t).Error == nil && t.Up < r.TotalGB && t.Down < r.TotalGB-t.Up
 }
 
 // Resolve a subscription only through a live primary client. The internal
@@ -236,7 +270,7 @@ func AccessForSub(sub string) (model.VPNAccess, string, bool) {
 		return model.VPNAccess{}, "", false
 	}
 	var rows []model.ClientRecord
-	if db.Select("id,email,enable,created_at,expiry_time").Where("sub_id = ?", sub).Limit(2).Find(&rows).Error != nil || len(rows) != 1 || !active(&rows[0]) {
+	if db.Select("id,email,enable,created_at,expiry_time,total_gb").Where("sub_id = ?", sub).Limit(2).Find(&rows).Error != nil || len(rows) != 1 || !active(&rows[0]) || !withinQuota(db, &rows[0]) {
 		return model.VPNAccess{}, "", false
 	}
 	var p model.VPNAccess
@@ -282,6 +316,9 @@ func ProfileLinks(p model.VPNAccess, host string) []string {
 // CreateVPNOnly allows a primary account to start on VPNs and attach Xray
 // inbounds later. No SQL write transaction spans the local socket call.
 func CreateVPNOnly(ctx context.Context, r *model.ClientRecord, ids []int) error {
+	if err := checkBox(ids); err != nil {
+		return err
+	}
 	if len(ids) == 0 || len(ids) > 512 {
 		return errors.New("invalid VPN selection")
 	}

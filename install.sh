@@ -2428,7 +2428,7 @@ install_x-ui() {
 
     # A local Ultra package supports private repositories without a token on the host.
     if [[ -n "${ultra_package:-}" ]]; then
-        tag_version=v1.1.0
+        tag_version=v1.2.0
         local expected actual
         expected=$(awk 'NR==1 {print $1}' "${ultra_package}.sha256") || exit 1
         cp -- "$ultra_package" "$archive" || exit 1

@@ -25,7 +25,7 @@ with tarfile.open(base) as src, tarfile.open(archive, 'w:gz', compresslevel=5) a
         if name.startswith('x-ui/bin/') and m.isfile() and '..' not in name.split('/'):
             dest.addfile(m, src.extractfile(m))
     for filename, path in [('x-ui',panel), ('ultra-worker',worker), ('vpn-ultra.service',root/'ultra/vpn-ultra.service'),
-                           ('vpn-ultra',root/'ultra/vpn-ultra'), ('LICENSE',root/'LICENSE'), ('NOTICE.md',root/'NOTICE.md'), ('x-ui.sh',root/'x-ui.sh'), ('x-ui.rc',root/'x-ui.rc')]:
+                           ('vpn-ultra',root/'ultra/vpn-ultra'), ('sing-box.sh',root/'ultra/sing-box.sh'), ('LICENSE',root/'LICENSE'), ('NOTICE.md',root/'NOTICE.md'), ('x-ui.sh',root/'x-ui.sh'), ('x-ui.rc',root/'x-ui.rc')]:
         if not path.stat().st_size:
             sys.exit('Empty file ' + str(path))
         data = path.read_bytes()
@@ -47,7 +47,7 @@ digest=hashlib.sha256(archive.read_bytes()).hexdigest()
 (output/(base.name+'.sha256')).write_text(digest+'  '+base.name+'\n')
 (output/'install.sh').write_bytes((root/'install.sh').read_bytes())
 print(archive, digest)
-bundle = output / f"VPN-Ultra-v1.1.0-linux-{arch}.zip"
+bundle = output / f"VPN-Ultra-v1.2.0-linux-{arch}.zip"
 with zipfile.ZipFile(bundle, 'w', compression=zipfile.ZIP_STORED) as zipped:
     for path in (archive, output/(base.name+'.sha256'), output/'install.sh',
                  root/'README.md', root/'NOTICE.md', root/'LICENSE'):
