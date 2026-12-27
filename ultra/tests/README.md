@@ -1,0 +1,11 @@
+# Isolated Debian lab
+
+Use only a disposable Debian 12 amd64 VM on a private virtual network. The scripts change real services and firewall rules, create privileged interfaces and exercise a single test account. The client runs in the dial network namespace on that VM. This does not cover separate hardware, public NAT, desktop client compatibility or concurrent load.
+
+1. Install the local archive with the default SQLite backend, port 21671, path /labprivate/, no TLS on the isolated management listener and a random admin password. Keep the virtual NIC private. Install the Debian packages openconnect, openvpn, wireguard-tools, sshpass, sqlite3, ppp, sstp-client, pptp-linux and python3-telethon. Use the VM default address 10.0.2.15 for the GRE and SSTP fixtures. Provisioning AmneziaWG requires matching kernel headers.
+2. As root set umask 077, create the /root/ultra-disposable marker and save a dedicated admin API token in /root/token. Run the scripts from this directory. Keep all generated profiles and logs private.
+3. Run `bash dial.sh init`, then `python3 lab.py openvpn openconnect ssh wgc gre mtproto pptp sstp l2tp ikev2 awg`. The client record is created through the main panel API. Run `python3 xray.py` to attach VLESS and test it. The VLESS and raw L2TP fixtures are lab-only configurations.
+4. Build awg_client.go using the prepared worker module with `go build -o awg-client /absolute/path/to/awg_client.go`. Place it in /root/awg-client. Run `bash dial.sh NAME` separately for oc, udp, tcp, ssh, wg, awg, gre, pptp, sstp and l2tp. Run `bash ike.sh` separately. The network check downloads a short public Debian README using HTTPS through the selected interface or SOCKS listener. IKEv2 also checks ESP counters. The optional `python3 mtproto.py` uses Telethon for an anonymous protocol ping to Telegram. No user login is involved.
+5. For a database round trip, run `vpn-ultra backup /root/test.db`. Change one membership and confirm the changed selection. Run `vpn-ultra restore /root/test.db`, verify the original selection and credentials, then repeat the client tests. Destroy the disposable VM after testing.
+
+Do not upload credentials, generated configuration, VM images, database files or diagnostic logs.

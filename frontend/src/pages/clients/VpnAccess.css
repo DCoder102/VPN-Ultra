@@ -1,0 +1,14 @@
+.vpn-assignment.ant-form-item {
+  margin-block: 0 18px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: color-mix(in srgb, #4385ed 6%, transparent);
+  border: 1px solid color-mix(in srgb, #4385ed 20%, transparent);
+}
+.vpn-assignment .ant-select {
+  width: 100%;
+}
+.vpn-assignment .anticon-safety-certificate {
+  color: #3986ed;
+  font-size: 18px;
+}

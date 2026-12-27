@@ -1,0 +1,324 @@
+package ultra
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/mhsanaei/3x-ui/v3/internal/database"
+	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/logger"
+	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+	"gorm.io/gorm"
+)
+
+type accessState struct {
+	IDs            string
+	Enabled        bool
+	Expires, Bytes int64
+	Limit          int
+}
+
+var accounts = struct {
+	sync.Mutex
+	applied map[string]accessState
+}{applied: make(map[string]accessState)}
+
+func randomHex(n int) string {
+	b := make([]byte, n)
+	rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+func active(r *model.ClientRecord) bool {
+	return r.Enable && (r.ExpiryTime <= 0 || r.ExpiryTime > time.Now().UnixMilli())
+}
+
+func clientState(p model.VPNAccess, r *model.ClientRecord) accessState {
+	b, _ := json.Marshal(p.Inbounds)
+	return accessState{string(b), active(r), r.ExpiryTime, r.TotalGB, r.LimitIP}
+}
+
+// Save only via an authenticated panel route. Credentials and private profile
+// keys are generated here, never accepted from an inbound editor or a URL.
+func access(c *gin.Context) {
+	c.Header("Cache-Control", "private, no-store")
+	db := database.GetDB()
+	if db == nil {
+		c.AbortWithStatus(503)
+		return
+	}
+	reply := func(v any, err error) {
+		msg := ""
+		if err != nil {
+			msg = err.Error()
+			v = nil
+		}
+		c.JSON(200, gin.H{"success": err == nil, "msg": msg, "obj": v})
+	}
+	email := c.Query("email")
+	if c.Request.Method == "POST" {
+		email = c.PostForm("email")
+	}
+	if email == "" {
+		reply(nil, errors.New("missing client"))
+		return
+	}
+	accounts.Lock()
+	defer accounts.Unlock()
+	var r model.ClientRecord
+	if err := db.Where("email = ?", email).First(&r).Error; err != nil {
+		reply(nil, errors.New("client not found"))
+		return
+	}
+	var p model.VPNAccess
+	err := db.First(&p, "client_id = ?", r.Id).Error
+	fresh := errors.Is(err, gorm.ErrRecordNotFound)
+	if !fresh && err != nil {
+		reply(nil, err)
+		return
+	}
+	if !fresh && p.Created != r.CreatedAt {
+		reply(nil, errors.New("stale client identity, retry after reconciliation"))
+		return
+	}
+	if c.Request.Method == "GET" {
+		if fresh {
+			p = model.VPNAccess{ClientID: r.Id, Inbounds: []int{}}
+		}
+		reply(p, nil)
+		return
+	}
+	var ids []int
+	if len(c.PostForm("ids")) > 16000 || json.Unmarshal([]byte(c.PostForm("ids")), &ids) != nil || ids == nil || len(ids) > 512 {
+		reply(nil, errors.New("invalid VPN selection"))
+		return
+	}
+	slices.Sort(ids)
+	ids = slices.Compact(ids)
+	if len(ids) > 0 && ids[0] <= 0 {
+		reply(nil, errors.New("invalid VPN inbound"))
+		return
+	}
+	if fresh && len(ids) == 0 {
+		reply(nil, nil)
+		return
+	}
+	if fresh {
+		p = model.VPNAccess{ClientID: r.Id, Created: r.CreatedAt, Login: "vu" + randomHex(7), Password: randomHex(16), WorkerKey: randomHex(16)}
+	}
+	prev := p
+	p.Inbounds = ids
+	if err := apply(c.Request.Context(), p, &r); err != nil {
+		// A transport failure can occur after the worker committed. Reassert
+		// the previous selection and invalidate its cached generation.
+		undo(prev, &r)
+		reply(nil, err)
+		return
+	}
+	if len(ids) == 0 {
+		err = db.Delete(&p).Error
+	} else {
+		err = db.Save(&p).Error
+	}
+	if err != nil {
+		undo(prev, &r)
+		reply(nil, err)
+		return
+	}
+	if len(ids) == 0 {
+		delete(accounts.applied, p.WorkerKey)
+	} else {
+		accounts.applied[p.WorkerKey] = clientState(p, &r)
+	}
+	reply(p, nil)
+}
+
+func undo(p model.VPNAccess, r *model.ClientRecord) {
+	delete(accounts.applied, p.WorkerKey)
+	if err := apply(context.Background(), p, r); err != nil {
+		logger.Warning("VPN access rollback failed for client ", p.ClientID)
+	}
+}
+
+func apply(ctx context.Context, p model.VPNAccess, r *model.ClientRecord) error {
+	data := map[string]any{"email": p.Login, "vpnUsername": p.Login, "password": p.Password, "enable": active(r) && len(p.Inbounds) > 0, "subId": p.WorkerKey, "expiryTime": r.ExpiryTime, "limitIp": r.LimitIP, "totalGB": r.TotalGB}
+	b, _ := json.Marshal(map[string]any{"clients": []any{data}})
+	form := url.Values{"settings": {string(b)}}
+	for _, id := range p.Inbounds {
+		form.Add("inboundIds", strconv.Itoa(id))
+	}
+	req, err := http.NewRequestWithContext(ctx, "POST", "http://worker/account", strings.NewReader(form.Encode()))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	res, err := client.Do(req)
+	if err != nil {
+		return errors.New("VPN service unavailable")
+	}
+	defer res.Body.Close()
+	var reply struct {
+		Success bool
+		Msg     string
+	}
+	if res.StatusCode != 200 || json.NewDecoder(io.LimitReader(res.Body, 65536)).Decode(&reply) != nil {
+		return errors.New("invalid VPN service response")
+	}
+	if !reply.Success {
+		return fmt.Errorf("VPN access: %s", reply.Msg)
+	}
+	return nil
+}
+
+// Reconcile account edits from any source, including bulk, CLI and bot
+// operations. Orphaned access is revoked before its database row is removed.
+func SyncClients() {
+	db := database.GetDB()
+	if db == nil || !accounts.TryLock() {
+		return
+	}
+	defer accounts.Unlock()
+	var ps []model.VPNAccess
+	if db.Find(&ps).Error != nil || len(ps) == 0 {
+		return
+	}
+	var clients []model.ClientRecord
+	if db.Table("clients").Select("clients.id,clients.enable,clients.created_at,clients.limit_ip,clients.total_gb,clients.expiry_time").Joins("JOIN vpn_access ON clients.id=vpn_access.client_id").Scan(&clients).Error != nil {
+		return
+	}
+	known := map[int]model.ClientRecord{}
+	for _, r := range clients {
+		known[r.Id] = r
+	}
+	for _, p := range ps {
+		r, ok := known[p.ClientID]
+		gone := !ok || r.CreatedAt != p.Created
+		if gone {
+			p.Inbounds = nil
+			r.Enable = false
+		}
+		state := clientState(p, &r)
+		if old, ok := accounts.applied[p.WorkerKey]; !gone && ok && old == state {
+			continue
+		}
+		if err := apply(context.Background(), p, &r); err != nil {
+			logger.Warning("pending VPN access sync for client ", p.ClientID)
+			continue
+		}
+		if gone {
+			db.Delete(&p)
+			delete(accounts.applied, p.WorkerKey)
+		} else {
+			accounts.applied[p.WorkerKey] = state
+		}
+	}
+}
+
+// Resolve a subscription only through a live primary client. The internal
+// key cannot be used directly on the public subscription listener.
+func AccessForSub(sub string) (model.VPNAccess, string, bool) {
+	db := database.GetDB()
+	if db == nil || sub == "" {
+		return model.VPNAccess{}, "", false
+	}
+	var rows []model.ClientRecord
+	if db.Select("id,email,enable,created_at,expiry_time").Where("sub_id = ?", sub).Limit(2).Find(&rows).Error != nil || len(rows) != 1 || !active(&rows[0]) {
+		return model.VPNAccess{}, "", false
+	}
+	var p model.VPNAccess
+	if db.Where("client_id = ?", rows[0].Id).Limit(1).Find(&p).Error != nil || p.Created != rows[0].CreatedAt || len(p.Inbounds) == 0 || !tokenPattern.MatchString(p.WorkerKey) {
+		return model.VPNAccess{}, "", false
+	}
+	return p, rows[0].Email, true
+}
+
+func ProfileLinks(p model.VPNAccess, host string) []string {
+	if !tokenPattern.MatchString(p.WorkerKey) {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	req, _ := http.NewRequestWithContext(ctx, "GET", "http://worker/sub/"+p.WorkerKey+"?format=raw", nil)
+	req.Host = host
+	res, err := client.Do(req)
+	if err != nil {
+		return nil
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		return nil
+	}
+	data, err := io.ReadAll(io.LimitReader(res.Body, 2<<20))
+	if err != nil {
+		return nil
+	}
+	body, err := base64.StdEncoding.DecodeString(string(data))
+	if err != nil {
+		return nil
+	}
+	var links []string
+	for _, v := range strings.Split(string(body), "\n") {
+		if v != "" && strings.Contains(v, "://") && !strings.ContainsAny(v, "\r\x00") {
+			links = append(links, v)
+		}
+	}
+	return links
+}
+
+// CreateVPNOnly allows a primary account to start on VPNs and attach Xray
+// inbounds later. No SQL write transaction spans the local socket call.
+func CreateVPNOnly(ctx context.Context, r *model.ClientRecord, ids []int) error {
+	if len(ids) == 0 || len(ids) > 512 {
+		return errors.New("invalid VPN selection")
+	}
+	slices.Sort(ids)
+	if ids[0] < 1 {
+		return errors.New("invalid VPN inbound")
+	}
+	accounts.Lock()
+	defer accounts.Unlock()
+	p := model.VPNAccess{Created: r.CreatedAt, Login: "vu" + randomHex(7), Password: randomHex(16), WorkerKey: randomHex(16), Inbounds: slices.Compact(ids)}
+	if err := apply(ctx, p, r); err != nil {
+		p.Inbounds = nil
+		undo(p, r)
+		return err
+	}
+	err := database.GetDB().Transaction(func(tx *gorm.DB) error {
+		enabled := r.Enable
+		if err := tx.Create(r).Error; err != nil {
+			return err
+		}
+		if !enabled {
+			if err := tx.Model(r).Update("enable", false).Error; err != nil {
+				return err
+			}
+			r.Enable = false
+		}
+		p.ClientID = r.Id
+		if err := tx.Create(&p).Error; err != nil {
+			return err
+		}
+		return tx.Create(&xray.ClientTraffic{Email: r.Email, Enable: enabled, ExpiryTime: r.ExpiryTime, Total: r.TotalGB}).Error
+	})
+	if err != nil {
+		p.Inbounds = nil
+		undo(p, r)
+		return err
+	}
+	accounts.applied[p.WorkerKey] = clientState(p, r)
+	return nil
+}

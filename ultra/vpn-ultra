@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+if [[ $EUID -ne 0 ]]; then echo "Run vpn-ultra with sudo." >&2; exit 1; fi
+case "${1:-menu}" in
+  help|--help|-h)
+    echo 'vpn-ultra [menu|status|doctor|logs|start|stop|restart|backup [file]|restore file|version]'
+    echo 'The menu includes certificates, ports, credentials, firewall, Xray and geodata.'
+    ;;
+  version|-v) echo 'VPN Ultra 1.1.0-rc.1';;
+  status) systemctl --no-pager status x-ui.service vpn-ultra.service;;
+  doctor)
+    failed=0
+    for cmd in ip nft modprobe curl openssl python3; do
+      command -v "$cmd" || { echo "Missing $cmd"; failed=1; }
+    done
+    for unit in x-ui vpn-ultra; do
+      systemctl is-active --quiet "$unit" && echo "$unit active" || { echo "$unit inactive"; failed=1; }
+    done
+    curl -fsS --max-time 10 --unix-socket /run/vpn-ultra/worker.sock http://localhost/overview |
+       python3 -I -c 'import json,sys
+data=json.load(sys.stdin)
+assert data["success"]
+for item in data["obj"]["status"]: print(item["name"],item["state"])'
+    exit "$failed";;
+  logs) exec journalctl -u vpn-ultra -u x-ui --no-pager -n 100;;
+  start|restart) exec systemctl "$1" vpn-ultra.service x-ui.service;;
+  stop) exec systemctl stop x-ui.service vpn-ultra.service;;
+  backup|restore)
+    command -v python3 >/dev/null || { echo "Install python3 first"; exit 1; }
+    for f in /etc/default/x-ui /etc/conf.d/x-ui /etc/sysconfig/x-ui; do
+      if [[ -f "$f" ]]; then source "$f"; fi
+    done
+    case "${XUI_DB_TYPE:-sqlite}" in sqlite|'') ;; *) echo "Use the PostgreSQL backup/restore controls in the web panel."; exit 1;; esac
+    db="${XUI_DB_FOLDER:-/etc/x-ui}/x-ui.db"
+    [[ -s "$db" ]] || { echo "Missing $db"; exit 1; }
+    [[ "$1" != restore || -n "${2:-}" ]] || { echo "Specify a trusted backup file"; exit 1; }
+    file="${2:-$PWD/vpn-ultra-$(date -u +%Y%m%dT%H%M%SZ).db}"
+    was_active=()
+    for unit in vpn-ultra x-ui; do
+      if systemctl is-active --quiet "$unit"; then was_active+=("$unit"); fi
+    done
+    trap 'if (( ${#was_active[@]} )); then systemctl start "${was_active[@]}"; fi' EXIT
+    systemctl stop x-ui vpn-ultra
+    python3 -I - "$1" "$db" "$file" <<'PY'
+import os,sqlite3,sys,time,hashlib
+from pathlib import Path
+action,db,file=sys.argv[1:]
+def check(c):
+    if c.execute("PRAGMA integrity_check").fetchall()!=[("ok",)]: raise ValueError("Invalid SQLite file")
+    tables={r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if not {"clients","inbounds","settings","users","vpn_access","vpn_runtime"}<=tables: raise ValueError("Incomplete VPN Ultra backup")
+    row=c.execute("SELECT version,payload FROM vpn_runtime WHERE id=1").fetchone()
+    if not row or hashlib.sha256(row[1]).hexdigest()!=row[0]: raise ValueError("Invalid runtime snapshot")
+def backup(live,target):
+    fd=os.open(target,os.O_EXCL|os.O_CREAT|os.O_WRONLY,0o600)
+    os.close(fd)
+    dst=sqlite3.connect(target)
+    try:
+        live.backup(dst)
+        check(dst)
+    finally: dst.close()
+    print("Saved",target)
+live=sqlite3.connect(db)
+if action=="backup": backup(live,file)
+else:
+    if os.path.samefile(file,db): raise ValueError("Choose a backup, not the live database")
+    source=sqlite3.connect(Path(file).resolve().as_uri()+'?mode=ro',uri=True)
+    check(source)
+    backup(live,db+'.before-restore-'+str(time.time_ns()))
+    source.backup(live)
+    check(live)
+    print("Restored database")
+live.close()
+PY
+    ;;
+  menu) exec /usr/bin/x-ui;;
+  *) exec /usr/bin/x-ui "$@";;
+esac

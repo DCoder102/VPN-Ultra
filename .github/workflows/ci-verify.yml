@@ -1,0 +1,44 @@
+name: VPN Ultra
+on:
+  pull_request:
+  push:
+    branches: [main, 'codex/ultra-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Validate scripts
+        run: |
+          for f in install.sh update.sh x-ui.sh ultra/build.sh; do bash -n "$f"; done
+      - name: Build panel, worker and verified Linux package
+        run: bash ultra/build.sh
+      - name: Test release and installer
+        run: |
+          go test . -run 'Test(InstallStages|UpdateStages|VerifyReleaseChecksum)'
+          cd release
+          sha256sum -c x-ui-linux-amd64.tar.gz.sha256
+          tar -xzf x-ui-linux-amd64.tar.gz
+          x-ui/x-ui -v
+          x-ui/ultra-worker -v
+          x-ui/bin/xray-linux-amd64 version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VPN-Ultra-linux-amd64
+          path: release/*.zip
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0

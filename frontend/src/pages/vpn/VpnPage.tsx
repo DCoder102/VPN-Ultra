@@ -1,0 +1,594 @@
+import { useEffect, useState, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  Alert,
+  Button,
+  Card,
+  ConfigProvider,
+  Empty,
+  Flex,
+  Layout,
+  Modal,
+  Popconfirm,
+  Space,
+  Spin,
+  Switch,
+  Tabs,
+  Tag,
+  Typography,
+} from 'antd';
+import { PlusOutlined, ReloadOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
+import { HttpUtil } from '@/utils';
+import { withBasePath } from '@/api/http-init';
+import AppSidebar from '@/layouts/AppSidebar';
+import { useTheme } from '@/hooks/useTheme';
+import { Editor, type Draft, type Kind, api, coreName } from './Editor';
+import './vpn.css';
+
+type Core = {
+  name: string;
+  title: string;
+  backend: string;
+  installed: boolean;
+  builtin: boolean;
+  inbounds: number;
+  shares?: string[];
+  conflicts?: { what: string; detail: string }[];
+};
+type Overview = {
+  catalog: Core[];
+  disabled: string[] | null;
+  status: { name: string; state: string; detail: string }[];
+  system: { ipForward: boolean; nftables: boolean; iproute: boolean; modulesOk: boolean };
+};
+type Run = {
+  running: boolean;
+  done: boolean;
+  steps: { name: string; msg: string; ok: boolean; warn?: boolean; log?: string }[];
+  kept?: string[];
+  rebootRequired?: boolean;
+};
+type Progress = { install: Run; uninstall: Run };
+type Inbound = {
+  id: number;
+  protocol: string;
+  port: number;
+  enable: boolean;
+  remark: string;
+  settings: string;
+  listen: string;
+  up: number;
+  down: number;
+};
+type Tunnel = {
+  tag: string;
+  kind: string;
+  settings?: Record<string, unknown>;
+  enable: boolean;
+  remark: string;
+  via?: string;
+};
+type Tunnels = { vpn: Tunnel[]; ssh: Tunnel[]; kinds: Kind[] };
+
+export default function VpnPage() {
+  const { i18n, t } = useTranslation();
+  const tr = (en: string, fa: string) => (i18n.language.startsWith('fa') ? fa : en);
+  const { isDark, isUltra, antdThemeConfig } = useTheme();
+  const [data, setData] = useState<Overview>();
+  const [ins, setIns] = useState<Inbound[]>([]);
+  const [outs, setOuts] = useState<Tunnels>();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(true);
+  const [draft, setDraft] = useState<Draft>();
+  const [detail, setDetail] = useState('');
+  const [run, setRun] = useState<Run>();
+  const [job, setJob] = useState<keyof Progress>();
+  const [modal, holder] = Modal.useModal();
+  const refresh = useCallback(async () => {
+    const [ov, rows, tunnels, p] = await Promise.all([
+      HttpUtil.get<Overview>(api + 'overview', undefined, { silent: true }),
+      HttpUtil.get<Inbound[]>(api + 'inbounds', undefined, { silent: true }),
+      HttpUtil.get<Tunnels>(api + 'outbounds', undefined, { silent: true }),
+      HttpUtil.get<Progress>(api + 'progress', undefined, { silent: true }),
+    ]);
+    setBusy(false);
+    const failed = [ov, rows, tunnels, p].find((v) => !v.success);
+    if (failed || !ov.obj) {
+      setData(undefined);
+      setError(failed?.msg || 'VPN Ultra worker unavailable');
+      return;
+    }
+    setError('');
+    setData(ov.obj);
+    setIns(rows.obj ?? []);
+    setOuts(tunnels.obj ?? undefined);
+    if (p.obj?.install.running) setJob('install');
+    else if (p.obj?.uninstall.running) setJob('uninstall');
+  }, []);
+  useEffect(() => {
+    const timer = window.setTimeout(refresh, 0);
+    return () => window.clearTimeout(timer);
+  }, [refresh]);
+  useEffect(() => {
+    if (!job) return;
+    let active = true;
+    let timer: number;
+    const poll = async () => {
+      const state = await HttpUtil.get<Progress>(api + 'progress', undefined, { silent: true });
+      if (!active) return;
+      if (!state.success || !state.obj) {
+        setError(state.msg);
+        setJob(undefined);
+        return;
+      }
+      const current = state.obj[job];
+      setRun(current);
+      if (!current.running) {
+        setJob(undefined);
+        void refresh();
+        return;
+      }
+      timer = window.setTimeout(poll, 1500);
+    };
+    void poll();
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [job, refresh]);
+  const locked = busy || !!job;
+  const mutate = async (path: string, body: Record<string, string> = {}, op?: keyof Progress) => {
+    setBusy(true);
+    const result = await HttpUtil.post(api + path, body, { timeout: 95000 });
+    setBusy(false);
+    if (result.success && op) {
+      setRun(undefined);
+      setJob(op);
+    } else await refresh();
+  };
+  const action = (item: Core, op: string, label: string) => {
+    const install = op === 'install';
+    const warning = install
+      ? tr(
+          'This may install packages, change host networking, firewall rules and kernel modules. Review existing services first.',
+          'ممکن است بسته‌ها، شبکه، فایروال و ماژول‌های کرنل تغییر کنند. سرویس‌های موجود را بررسی کنید.',
+        )
+      : tr('Active connections may be interrupted.', 'ممکن است اتصال‌های فعال قطع شوند.');
+    modal.confirm({
+      title: label + ' · ' + item.title,
+      content: (
+        <>
+          <p>{warning}</p>
+          {install &&
+            item.conflicts?.map((c) => (
+              <Alert key={c.what} type="warning" title={c.what} description={c.detail} />
+            ))}
+          {op === 'uninstall' && item.shares?.length ? (
+            <p>
+              {tr('Shared with', 'مشترک با')} {item.shares.join(', ')}
+            </p>
+          ) : null}
+        </>
+      ),
+      okText: label,
+      cancelText: tr('Cancel', 'لغو'),
+      okButtonProps: { danger: op === 'uninstall' },
+      onOk: () =>
+        mutate(
+          'core/' + item.name + '/' + op,
+          { confirm: 'yes' },
+          op === 'install' || op === 'uninstall' ? op : undefined,
+        ),
+    });
+  };
+  const available =
+    data?.catalog.filter((c) => c.installed && !data.disabled?.includes(c.name)) ?? [];
+  const getDetail = async (path: string, email?: string) => {
+    const result = await HttpUtil.get(api + path, email ? { email } : undefined);
+    if (result.success)
+      setDetail(
+        typeof result.obj === 'string' ? result.obj || '—' : JSON.stringify(result.obj, null, 2),
+      );
+  };
+  const [filter, setFilter] = useState<'all' | 'installed' | 'available'>('all');
+  const installed = data?.catalog.filter((c) => c.installed).length ?? 0;
+  const coreCards = (
+    <Flex vertical gap={18}>
+      <Flex className="vpn-summary" align="center" justify="space-between" gap={12} wrap>
+        <div>
+          <Typography.Title level={4}>
+            {tr('Protocol management', 'مدیریت پروتکل‌ها')}
+          </Typography.Title>
+          <Typography.Text type="secondary">
+            {tr(
+              'Assign one or more protocols to each account in Clients.',
+              'برای هر حساب، پروتکل‌های دلخواه را در بخش کاربران انتخاب کنید.',
+            )}
+          </Typography.Text>
+        </div>
+        <Button href={withBasePath('/panel/clients')} type="primary">
+          {tr('Manage clients', 'مدیریت کاربران')}
+        </Button>
+      </Flex>
+      <Space wrap>
+        {(['all', 'installed', 'available'] as const).map((value, i) => (
+          <Button
+            key={value}
+            type={filter === value ? 'primary' : 'default'}
+            onClick={() => setFilter(value)}
+          >
+            {[tr('All', 'همه'), tr('Installed', 'نصب‌شده'), tr('Available', 'قابل نصب')][i]} ·{' '}
+            {[data?.catalog.length ?? 0, installed, (data?.catalog.length ?? 0) - installed][i]}
+          </Button>
+        ))}
+      </Space>
+      <div className="vpn-grid">
+        {data?.catalog
+          .filter((c) => filter === 'all' || (filter === 'installed' ? c.installed : !c.installed))
+          .map((item) => {
+            const live = data.status.find((c) => c.name === item.name);
+            const off = data.disabled?.includes(item.name);
+            const state = off ? 'disabled' : (live?.state ?? 'unknown');
+            return (
+              <Card
+                key={item.name}
+                size="small"
+                title={
+                  <Space>
+                    <span className="vpn-mark">{item.name.slice(0, 2).toUpperCase()}</span>
+                    {item.name === 'openconnect' ? 'Cisco / OpenConnect' : item.title}
+                  </Space>
+                }
+                extra={
+                  <Tag
+                    color={
+                      state === 'running'
+                        ? 'green'
+                        : state === 'error'
+                          ? 'red'
+                          : state === 'idle'
+                            ? 'blue'
+                            : 'default'
+                    }
+                  >
+                    {state.replaceAll('_', ' ')}
+                  </Tag>
+                }
+              >
+                <Flex vertical gap={12}>
+                  <Flex justify="space-between" gap={4}>
+                    <Typography.Text type="secondary">
+                      {item.backend.replace(' (vpn-ui)', '')}
+                    </Typography.Text>
+                    {item.installed && (
+                      <Switch
+                        checked={!off}
+                        disabled={locked}
+                        aria-label={item.title}
+                        onChange={() =>
+                          action(
+                            item,
+                            off ? 'enable' : 'disable',
+                            off ? tr('Enable', 'فعال‌سازی') : tr('Disable', 'غیرفعال‌سازی'),
+                          )
+                        }
+                      />
+                    )}
+                  </Flex>
+                  {item.installed && (
+                    <Typography.Text>
+                      {item.inbounds} {tr('inbounds', 'ورودی')} · {live?.detail}
+                    </Typography.Text>
+                  )}
+                  {item.name === 'pptp' && (
+                    <Typography.Text type="warning">
+                      {tr('Legacy protocol', 'پروتکل قدیمی')}
+                    </Typography.Text>
+                  )}
+                  <Space wrap>
+                    {item.installed ? (
+                      <>
+                        <Button
+                          size="small"
+                          disabled={locked || off}
+                          onClick={() => setDraft({ name: item.name })}
+                          icon={<PlusOutlined aria-hidden />}
+                        >
+                          {tr('Inbound', 'ورودی')}
+                        </Button>
+                        <Button
+                          size="small"
+                          disabled={locked || off}
+                          onClick={() => action(item, 'restart', tr('Restart', 'راه‌اندازی مجدد'))}
+                        >
+                          {tr('Restart', 'راه‌اندازی مجدد')}
+                        </Button>
+                        <Button size="small" onClick={() => getDetail('logs/' + item.name)}>
+                          {tr('Logs', 'گزارش')}
+                        </Button>
+                        {!item.builtin && (
+                          <Button
+                            size="small"
+                            danger
+                            disabled={locked || off || item.inbounds > 0}
+                            onClick={() => action(item, 'uninstall', tr('Uninstall', 'حذف هسته'))}
+                          >
+                            {tr('Uninstall', 'حذف هسته')}
+                          </Button>
+                        )}
+                      </>
+                    ) : (
+                      <Button
+                        type="primary"
+                        disabled={locked}
+                        onClick={() => action(item, 'install', tr('Install', 'نصب'))}
+                      >
+                        {tr('Install', 'نصب')}
+                      </Button>
+                    )}
+                  </Space>
+                </Flex>
+              </Card>
+            );
+          })}
+      </div>
+    </Flex>
+  );
+  const inbounds = (
+    <Flex vertical gap={12}>
+      {!ins.length && (
+        <Empty
+          description={tr(
+            'Add an inbound from an installed core.',
+            'از بخش هسته‌های نصب‌شده یک ورودی بسازید.',
+          )}
+        />
+      )}
+      {ins.map((row) => {
+        const name = coreName(row.protocol);
+        const clients: { email: string; subId?: string }[] = JSON.parse(row.settings).clients ?? [];
+        const disabled = locked || !available.some((c) => c.name === name);
+        return (
+          <Card
+            size="small"
+            key={row.id}
+            title={row.remark || row.protocol}
+            extra={
+              <Tag color={row.enable ? 'green' : 'default'}>
+                {row.protocol} · {row.port}
+              </Tag>
+            }
+          >
+            <Flex vertical gap={12}>
+              <Typography.Text copyable>{'ultra-' + row.protocol + '-' + row.id}</Typography.Text>
+              <Space wrap>
+                <Switch
+                  aria-label={row.remark || row.protocol}
+                  checked={row.enable}
+                  disabled={disabled}
+                  onChange={(v) =>
+                    mutate('inbounds/' + row.id, { protocol: row.protocol, enable: String(v) })
+                  }
+                />
+                <Button disabled={disabled} onClick={() => setDraft({ name, row })}>
+                  {tr('Edit inbound', 'ویرایش ورودی')} ({clients.length})
+                </Button>
+                {name === 'openvpn' &&
+                  ['tcp', 'udp'].map((proto) => (
+                    <Button
+                      key={proto}
+                      href={withBasePath(api + 'profile/' + row.id + '/ovpn/' + proto)}
+                    >
+                      {proto}.ovpn
+                    </Button>
+                  ))}
+                <Popconfirm
+                  title={tr('Delete this inbound?', 'ورودی حذف شود؟')}
+                  onConfirm={() => mutate('delete/' + row.id)}
+                >
+                  <Button danger disabled={locked}>
+                    {tr('Delete', 'حذف')}
+                  </Button>
+                </Popconfirm>
+              </Space>
+              {['wgc', 'awg', 'gre', 'ssh'].includes(name) && (
+                <Space wrap>
+                  {clients.map((c) => (
+                    <Button
+                      size="small"
+                      key={c.email}
+                      onClick={() => getDetail('profile/' + row.id + '/' + name, c.email)}
+                    >
+                      {c.email} · {tr('Profile', 'پروفایل')}
+                    </Button>
+                  ))}
+                </Space>
+              )}
+            </Flex>
+          </Card>
+        );
+      })}
+    </Flex>
+  );
+  const tunnels = (
+    <Flex vertical gap={12}>
+      <Space wrap>
+        <Button
+          type="primary"
+          disabled={locked}
+          onClick={() => setDraft({ name: 'openvpn', out: true })}
+        >
+          {tr('New VPN tunnel', 'تونل خروجی جدید')}
+        </Button>
+        <Button disabled={locked} onClick={() => setDraft({ name: 'ssh', out: true })}>
+          + SSH
+        </Button>
+      </Space>
+      <Typography.Text type="secondary">
+        {tr(
+          'Use the tunnel tag in Xray routing rules.',
+          'تگ تونل را در قوانین مسیریابی Xray استفاده کنید.',
+        )}
+      </Typography.Text>
+      {[...(outs?.vpn ?? []), ...(outs?.ssh ?? []).map((o) => ({ ...o, kind: 'ssh' }))].map(
+        (row) => {
+          const route = 'outbound/' + (row.kind === 'ssh' ? 'ssh' : 'vpn') + '/';
+          return (
+            <Card
+              key={row.tag}
+              size="small"
+              title={<Typography.Text copyable>{row.tag}</Typography.Text>}
+              extra={row.kind}
+            >
+              <Space wrap>
+                <Button
+                  disabled={locked}
+                  onClick={() => setDraft({ name: row.kind, out: true, tunnel: row })}
+                >
+                  {tr('Edit', 'ویرایش')}
+                </Button>
+                <Button
+                  onClick={async () => {
+                    const res = await HttpUtil.post(api + route + 'status', { tag: row.tag });
+                    if (res.success) setDetail(JSON.stringify(res.obj, null, 2));
+                  }}
+                >
+                  {tr('Status', 'وضعیت')}
+                </Button>
+                <Popconfirm
+                  title={tr('Delete tunnel?', 'تونل حذف شود؟')}
+                  onConfirm={() => mutate(route + 'delete', { tag: row.tag })}
+                >
+                  <Button disabled={locked} danger>
+                    {tr('Delete', 'حذف')}
+                  </Button>
+                </Popconfirm>
+              </Space>
+            </Card>
+          );
+        },
+      )}
+    </Flex>
+  );
+  return (
+    <ConfigProvider theme={antdThemeConfig}>
+      <Layout
+        className={['vpn-page', isDark ? 'is-dark' : '', isUltra ? 'is-ultra' : ''].join(' ')}
+      >
+        <AppSidebar />
+        <Layout className="content-shell">
+          <Layout.Content className="content-area">
+            {holder}
+            <Flex vertical gap={16}>
+              <Flex align="center" justify="space-between" wrap gap={12}>
+                <Typography.Title level={3} style={{ margin: 0 }}>
+                  <SafetyCertificateOutlined aria-hidden /> {t('menu.vpn')}
+                </Typography.Title>
+                <Button
+                  icon={<ReloadOutlined aria-hidden />}
+                  loading={busy}
+                  onClick={() => {
+                    setBusy(true);
+                    void refresh();
+                  }}
+                >
+                  {tr('Refresh', 'به‌روزرسانی')}
+                </Button>
+              </Flex>
+              {error && <Alert type="error" showIcon title={error} />}
+              {data && (
+                <Space wrap>
+                  {Object.entries(data.system)
+                    .filter(([, v]) => typeof v === 'boolean')
+                    .map(([key, v]) => (
+                      <Tag key={key} color={v ? 'green' : 'gold'}>
+                        {key} {v ? '✓' : '–'}
+                      </Tag>
+                    ))}
+                  {data.status
+                    .filter((s) => ['ipsec', 'radius'].includes(s.name))
+                    .map((s) => (
+                      <Tag key={s.name}>
+                        {s.name} · {s.state}
+                      </Tag>
+                    ))}
+                </Space>
+              )}
+              {job && <Spin />}
+              {run && (
+                <Card
+                  size="small"
+                  title={tr('Operation log', 'گزارش عملیات')}
+                  extra={
+                    !job && (
+                      <Button type="text" onClick={() => setRun(undefined)}>
+                        ×
+                      </Button>
+                    )
+                  }
+                >
+                  {run.steps?.map((s, i) => (
+                    <div key={i}>
+                      <Tag color={s.warn ? 'gold' : s.ok ? 'green' : 'red'}>{s.name}</Tag>
+                      {s.msg}
+                      {s.log && (
+                        <details>
+                          <summary>Log</summary>
+                          <pre>{s.log}</pre>
+                        </details>
+                      )}
+                    </div>
+                  ))}
+                  {run.kept?.map((k) => (
+                    <p key={k}>{k}</p>
+                  ))}
+                  {run.rebootRequired && (
+                    <Alert
+                      type="warning"
+                      title={tr('Host reboot required', 'نیاز به راه‌اندازی مجدد سرور')}
+                    />
+                  )}
+                </Card>
+              )}
+              {data && (
+                <Tabs
+                  items={[
+                    { key: 'cores', label: tr('Cores', 'هسته‌ها'), children: coreCards },
+                    {
+                      key: 'in',
+                      label: t('menu.inbounds') + ' (' + ins.length + ')',
+                      children: inbounds,
+                    },
+                    { key: 'out', label: tr('Tunnels', 'تونل‌ها'), children: tunnels },
+                  ]}
+                />
+              )}
+            </Flex>
+            {draft && (
+              <Editor
+                draft={draft}
+                kinds={outs?.kinds ?? []}
+                tr={tr}
+                close={() => setDraft(undefined)}
+                saved={() => {
+                  setDraft(undefined);
+                  void refresh();
+                }}
+              />
+            )}
+            <Modal open={!!detail} onCancel={() => setDetail('')} footer={null} width={760}>
+              <Typography.Paragraph copyable>
+                <pre
+                  dir="ltr"
+                  style={{ maxHeight: '65vh', overflow: 'auto', whiteSpace: 'pre-wrap' }}
+                >
+                  {detail}
+                </pre>
+              </Typography.Paragraph>
+            </Modal>
+          </Layout.Content>
+        </Layout>
+      </Layout>
+    </ConfigProvider>
+  );
+}
