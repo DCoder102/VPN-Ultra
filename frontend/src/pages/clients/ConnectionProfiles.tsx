@@ -120,3 +120,60 @@ export function ConnectionProfiles({
     </Flex>
   );
 }
+
+export function SavedProfiles({ email, fa }: { email: string; fa: boolean }) {
+  const [data, setData] = useState<{ rows: Listener[]; profile: Credential }>();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function load() {
+    setBusy(true);
+    try {
+      const root = '/panel/api/ultra/';
+      const [access, list, box] = await Promise.all([
+        HttpUtil.get<Credential & { inbounds: number[] }>(root + 'access', { email }),
+        HttpUtil.get<Listener[]>(root + 'inbounds'),
+        HttpUtil.get<boolean>(root + 'sing-box'),
+      ]);
+      if (
+        !access?.success ||
+        !list?.success ||
+        !access.obj ||
+        !Array.isArray(access.obj.inbounds)
+      ) {
+        setFailed(true);
+        return;
+      }
+      const rows = Array.isArray(list.obj) ? [...list.obj] : [];
+      if (box?.obj)
+        rows.push(
+          { id: 2147483646, protocol: 'AnyTLS', remark: 'sing-box', port: 10443 },
+          { id: 2147483647, protocol: 'NaiveProxy', remark: 'sing-box', port: 11443 },
+        );
+      const profile = access.obj;
+      setData({ profile, rows: rows.filter((r) => profile.inbounds.includes(r.id)) });
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (!data)
+    return (
+      <Button loading={busy} onClick={() => void load()}>
+        {failed
+          ? fa
+            ? 'تلاش دوباره'
+            : 'Retry'
+          : fa
+            ? 'پروفایل‌های اتصال VPN'
+            : 'VPN connection profiles'}
+      </Button>
+    );
+  return data.rows.length ? (
+    <ConnectionProfiles {...data} fa={fa} />
+  ) : (
+    <Typography.Text type="secondary">
+      {fa ? 'ورودی VPN ندارد' : 'No VPN listeners assigned'}
+    </Typography.Text>
+  );
+}

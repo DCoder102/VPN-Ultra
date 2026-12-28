@@ -247,8 +247,8 @@ func (s *InboundService) migrationRequirements(tx *gorm.DB) (err error) {
 		return
 	}
 
-	// Remove orphaned traffics
-	if err = tx.Where("inbound_id = 0").Delete(xray.ClientTraffic{}).Error; err != nil {
+	// VPN-only clients own a real quota row without an Xray inbound.
+	if err = tx.Where("inbound_id = 0 AND NOT EXISTS (SELECT 1 FROM clients WHERE clients.email = client_traffics.email)").Delete(xray.ClientTraffic{}).Error; err != nil {
 		return
 	}
 

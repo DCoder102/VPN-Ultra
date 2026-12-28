@@ -1,8 +1,6 @@
 # Issue analyst instructions
 
-Part of the prompt in `.github/workflows/claude-issue-analyst.yml`, kept here
-because GitHub rejects a workflow whose prompt passes 21,000 characters. In this
-file `<N>` is the issue NUMBER, `<REPO>` the REPO and `@<OWNER>` the MAINTAINER
+In this file `<N>` is the issue NUMBER, `<REPO>` the REPO and `@<OWNER>` the MAINTAINER
 TO TAG that the prompt gives under CURRENT ISSUE.
 
 REPOSITORY CONTEXT

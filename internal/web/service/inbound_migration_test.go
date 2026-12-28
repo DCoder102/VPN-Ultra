@@ -439,3 +439,26 @@ func TestMigrateDBRepairsLegacyInboundEnableWithScopedTrigger(t *testing.T) {
 		t.Fatalf("repaired trigger missed structural update: %q -> %q", before, after)
 	}
 }
+
+func TestMigrationPreservesVPNOnlyUsage(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XUI_DB_FOLDER", dir)
+	dbtest.InitDB(t, filepath.Join(dir, "x-ui.db"))
+	db := database.GetDB()
+	const email = "vpn-only-lab"
+	if err := db.Create(&model.ClientRecord{Email: email, Enable: true}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&xray.ClientTraffic{Email: email, Enable: true, Up: 2902, Down: 9052}).Error; err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := (&InboundService{}).MigrateDBOn(db); err != nil {
+			t.Fatal(err)
+		}
+		var got xray.ClientTraffic
+		if err := db.Where("email = ?", email).First(&got).Error; err != nil || got.Up != 2902 || got.Down != 9052 {
+			t.Fatalf("usage lost after migration: %d/%d (%v)", got.Up, got.Down, err)
+		}
+	}
+}

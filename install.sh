@@ -2437,6 +2437,11 @@ install_x-ui() {
             echo "VPN Ultra archive checksum mismatch" >&2
             exit 1
         fi
+        local package_version
+        package_version=$(tar -xOzf "$archive" x-ui/VERSION 2>/dev/null) || package_version=""
+        if [[ "$package_version" =~ ^[0-9]+[.][0-9]+[.][0-9]+(-[a-zA-Z0-9.-]+)?$ ]]; then
+            tag_version="v$package_version"
+        fi
     elif [ $# == 0 ]; then
         tag_version=$(resolve_latest_tag)
         if [[ -z "$tag_version" ]]; then

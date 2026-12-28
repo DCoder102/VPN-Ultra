@@ -431,8 +431,9 @@ type MLKEM768Response struct {
 const maxPublicIPBytes = 64
 
 func getPublicIP(url string) string {
-	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-		Timeout: 3 * time.Second,
+	client := &http.Client{
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		Timeout:       3 * time.Second,
 	}
 
 	req, reqErr := http.NewRequestWithContext(context.Background(), http.MethodGet, url, nil)
@@ -470,8 +471,10 @@ func getPublicIP(url string) string {
 
 // Use only bare address endpoints. A manual override suppresses lookup for that family.
 // Operators behind NAT can override each family in panel settings.
-var publicIPv4Services = []string{"https://api.ipify.org"}
-var publicIPv6Services = []string{"https://api6.ipify.org"}
+var (
+	publicIPv4Services = []string{"https://api.ipify.org"}
+	publicIPv6Services = []string{"https://api6.ipify.org"}
+)
 
 func localInterfaceIP(v4 bool) string {
 	addrs, err := stdnet.InterfaceAddrs()

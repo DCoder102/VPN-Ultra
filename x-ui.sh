@@ -880,7 +880,10 @@ replace_xui_script() {
 # The menu must match the installed panel, so update it from that release's
 # tag; fall back to main only when no script is published for the version.
 installed_script_url() {
-    echo "https://raw.githubusercontent.com/${VPN_ULTRA_REPO:?Set VPN_ULTRA_REPO to the project owner/repository}/v1.2.0/x-ui.sh"
+    local installed
+    installed=$(cat "${xui_folder:-/usr/local/x-ui}/VERSION" 2>/dev/null) || installed=""
+    [[ "$installed" =~ ^[0-9]+[.][0-9]+[.][0-9]+(-[a-zA-Z0-9.-]+)?$ ]] || installed=1.2.0
+    echo "https://raw.githubusercontent.com/${VPN_ULTRA_REPO:?Set VPN_ULTRA_REPO to the project owner/repository}/v${installed}/x-ui.sh"
 }
 
 update_menu() {
@@ -960,6 +963,9 @@ uninstall() {
         systemctl stop x-ui
         systemctl disable x-ui
         systemctl stop vpn-ultra.service
+        if [[ -f /etc/systemd/system/vpn-ultra-sing-box.service && -f "$xui_folder/sing-box.sh" ]]; then
+            bash "$xui_folder/sing-box.sh" remove || return 1
+        fi
         rm -f -- /usr/bin/vpn-ultra
         rm -f -- "$xui_service/vpn-ultra.service"
         echo "Worker database and daemon files retained in /var/lib/vpn-ultra. Remove cores in the panel before uninstalling."

@@ -163,7 +163,7 @@
       "xrayUpdates": "Оновлення Xray",
       "xraySwitchClickDesk": "Вибирайте уважно, оскільки старіші версії можуть бути несумісними з поточними конфігураціями.",
       "updatePanel": "Оновити панель",
-      "panelUpdateDesc": "Це оновить 3X-UI до останнього релізу та перезапустить сервіс панелі.",
+      "panelUpdateDesc": "Це оновить VPN Ultra до останнього релізу та перезапустить сервіс панелі.",
       "currentPanelVersion": "Поточна версія панелі",
       "latestPanelVersion": "Остання версія панелі",
       "panelUpToDate": "Панель оновлено",
@@ -228,10 +228,10 @@
       "xraySwitchVersionDialogDesc": "Це змінить версію Xray на #version#.",
       "xraySwitchVersionPopover": "Xray успішно оновлено",
       "panelUpdateDialog": "Ви дійсно хочете оновити панель?",
-      "panelUpdateDialogDesc": "Це оновить 3X-UI до #version# та перезапустить сервіс панелі.",
+      "panelUpdateDialogDesc": "Це оновить VPN Ultra до #version# та перезапустить сервіс панелі.",
       "panelUpdateStartedPopover": "Розпочато оновлення панелі",
       "panelUpdateFailedTitle": "Не вдалося оновити панель",
-      "panelUpdateFailedDesc": "Оновлення не завершилося успішно. Перевірте журнали сервера або виконайте 'x-ui update' у командному рядку.",
+      "panelUpdateFailedDesc": "Оновлення не завершилося успішно. Перевірте журнали сервера або виконайте 'vpn-ultra update' у командному рядку.",
       "panelUpdateUnknownTitle": "Не вдалося підтвердити завершення оновлення",
       "panelUpdateUnknownDesc": "Панель не повідомила результат вчасно. Перезавантажте сторінку, щоб перевірити поточну версію, або перевірте журнали сервера.",
       "geofileUpdateDialog": "Ви дійсно хочете оновити геофайл?",
@@ -2942,7 +2942,7 @@
       "report": "🕰 Заплановані звіти: {{ .RunTime }}\r\n",
       "datetime": "⏰ Дата й час: {{ .DateTime }}\r\n",
       "hostname": "💻 Хост: {{ .Hostname }}\r\n",
-      "version": "🚀 3X-UI Версія: {{ .Version }}\r\n",
+      "version": "🚀 VPN Ultra Версія: {{ .Version }}\r\n",
       "xrayVersion": "📡 Xray Версія: {{ .XrayVersion }}\r\n",
       "ipv6": "🌐 IPv6: {{ .IPv6 }}\r\n",
       "ipv4": "🌐 IPv4: {{ .IPv4 }}\r\n",
@@ -3167,10 +3167,10 @@
   },
   "discord": {
     "test": {
-      "title": "Тестове сповіщення Discord від 3x-ui",
+      "title": "Тестове сповіщення Discord від VPN Ultra",
       "body": "Це тестове сповіщення підтверджує, що сповіщення Discord налаштовано правильно."
     },
-    "footer": "Панель 3x-ui",
+    "footer": "Панель VPN Ultra",
     "fields": {
       "panelVersion": "Версія панелі",
       "xrayCore": "Ядро Xray",
@@ -3205,13 +3205,13 @@
       "loginFailed": "Невдалий вхід"
     },
     "report": {
-      "title": "📊 Звіт про стан 3x-ui",
+      "title": "📊 Звіт про стан VPN Ultra",
       "summary": "Періодичний звіт про стан сервера та проксі для **{{ .Host }}**",
-      "footer": "Плановий звіт 3x-ui • Розклад: {{ .RunTime }}"
+      "footer": "Плановий звіт VPN Ultra • Розклад: {{ .RunTime }}"
     },
     "commands": {
-      "helpTitle": "🤖 Команди Discord-бота 3x-ui",
-      "helpDescription": "Доступні команди для моніторингу та керування сервером 3x-ui:",
+      "helpTitle": "🤖 Команди Discord-бота VPN Ultra",
+      "helpDescription": "Доступні команди для моніторингу та керування сервером VPN Ultra:",
       "helpStatus": "Показати навантаження системи, RAM, CPU, з'єднання та користувачів онлайн",
       "helpReport": "Сформувати повний звіт про стан (з резервною копією БД, якщо увімкнено)",
       "helpBackup": "Негайно надіслати файл резервної копії бази даних",
@@ -3219,10 +3219,10 @@
       "helpInbounds": "Список усіх налаштованих вхідних підключень із портами та статистикою клієнтів",
       "helpRestart": "Перезапустити ядро Xray",
       "helpHelp": "Показати цей список команд",
-      "statusTitle": "⚡ Стан сервера 3x-ui",
+      "statusTitle": "⚡ Стан сервера VPN Ultra",
       "statusDescription": "Поточні робочі показники **{{ .Host }}**",
       "backupTitle": "🗄️ Резервна копія бази даних",
-      "backupDescription": "Резервну копію 3x-ui створено `{{ .Time }}`",
+      "backupDescription": "Резервну копію VPN Ultra створено `{{ .Time }}`",
       "backupUnavailable": "❌ Служба резервного копіювання недоступна",
       "backupFailed": "❌ Не вдалося прочитати резервну копію бази даних: {{ .Error }}",
       "usageHint": "⚠️ Використання: `!usage <email>` або `/usage <email>`",
@@ -3272,14 +3272,14 @@
   },
   "wechat": {
     "test": {
-      "title": "Тест сповіщень WeChat від 3x-ui",
+      "title": "Тест сповіщень WeChat від VPN Ultra",
       "body": "Це тестове сповіщення від 3x-ui. Файли бази даних і конфігурації не додаються."
     },
     "report": {
-      "title": "Звіт про стан 3x-ui",
+      "title": "Звіт про стан VPN Ultra",
       "counts": "Усього: {{ .Total }} | Вимкнено: {{ .Disabled }} | Термін минув: {{ .Expired }} | Вичерпано: {{ .Depleted }}",
-      "trafficUsed": "Використаний трафік 3x-ui",
-      "trafficRemaining": "Залишок трафіку 3x-ui",
+      "trafficUsed": "Використаний трафік VPN Ultra",
+      "trafficRemaining": "Залишок трафіку VPN Ultra",
       "trafficQuotaUnset": "Ліміт не задано"
     }
   },

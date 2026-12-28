@@ -163,7 +163,7 @@
       "xrayUpdates": "Actualizaciones de Xray",
       "xraySwitchClickDesk": "Elige sabiamente, ya que las versiones anteriores pueden no ser compatibles con las configuraciones actuales.",
       "updatePanel": "Actualizar panel",
-      "panelUpdateDesc": "Esto actualizará 3X-UI a la última versión y reiniciará el servicio del panel.",
+      "panelUpdateDesc": "Esto actualizará VPN Ultra a la última versión y reiniciará el servicio del panel.",
       "currentPanelVersion": "Versión actual del panel",
       "latestPanelVersion": "Última versión del panel",
       "panelUpToDate": "El panel está actualizado",
@@ -228,10 +228,10 @@
       "xraySwitchVersionDialogDesc": "Esto cambiará la versión de Xray a #version#.",
       "xraySwitchVersionPopover": "Xray se actualizó correctamente",
       "panelUpdateDialog": "¿Deseas actualizar el panel?",
-      "panelUpdateDialogDesc": "Esto actualizará 3X-UI a la versión #version# y reiniciará el servicio del panel.",
+      "panelUpdateDialogDesc": "Esto actualizará VPN Ultra a la versión #version# y reiniciará el servicio del panel.",
       "panelUpdateStartedPopover": "Actualización del panel iniciada",
       "panelUpdateFailedTitle": "Error al actualizar el panel",
-      "panelUpdateFailedDesc": "La actualización no se completó correctamente. Revisa los registros del servidor o ejecuta 'x-ui update' desde la línea de comandos.",
+      "panelUpdateFailedDesc": "La actualización no se completó correctamente. Revisa los registros del servidor o ejecuta 'vpn-ultra update' desde la línea de comandos.",
       "panelUpdateUnknownTitle": "No se pudo confirmar si la actualización terminó",
       "panelUpdateUnknownDesc": "El panel no informó un resultado a tiempo. Recarga la página para comprobar la versión actual, o revisa los registros del servidor.",
       "geofileUpdateDialog": "¿Realmente deseas actualizar el geofichero?",
@@ -3167,10 +3167,10 @@
   },
   "discord": {
     "test": {
-      "title": "Prueba de notificación de Discord de 3x-ui",
+      "title": "Prueba de notificación de Discord de VPN Ultra",
       "body": "Esta es una notificación de prueba que confirma que las notificaciones de Discord están configuradas correctamente."
     },
-    "footer": "Panel 3x-ui",
+    "footer": "Panel VPN Ultra",
     "fields": {
       "panelVersion": "Versión del panel",
       "xrayCore": "Núcleo Xray",
@@ -3205,13 +3205,13 @@
       "loginFailed": "Inicio de sesión fallido"
     },
     "report": {
-      "title": "📊 Informe de estado de 3x-ui",
+      "title": "📊 Informe de estado de VPN Ultra",
       "summary": "Informe periódico del estado del servidor y del proxy de **{{ .Host }}**",
-      "footer": "Informe programado de 3x-ui • Programación: {{ .RunTime }}"
+      "footer": "Informe programado de VPN Ultra • Programación: {{ .RunTime }}"
     },
     "commands": {
-      "helpTitle": "🤖 Comandos del bot de Discord de 3x-ui",
-      "helpDescription": "Comandos disponibles para supervisar y administrar el servidor 3x-ui:",
+      "helpTitle": "🤖 Comandos del bot de Discord de VPN Ultra",
+      "helpDescription": "Comandos disponibles para supervisar y administrar el servidor VPN Ultra:",
       "helpStatus": "Muestra la carga del sistema, RAM, CPU, conexiones y usuarios en línea",
       "helpReport": "Genera un informe de estado completo (con copia de seguridad de la BD si está configurada)",
       "helpBackup": "Envía de inmediato el archivo de copia de seguridad de la base de datos",
@@ -3219,10 +3219,10 @@
       "helpInbounds": "Lista todas las entradas configuradas con puertos y estadísticas de clientes",
       "helpRestart": "Reinicia el núcleo Xray",
       "helpHelp": "Muestra esta lista de comandos disponibles",
-      "statusTitle": "⚡ Estado del servidor 3x-ui",
+      "statusTitle": "⚡ Estado del servidor VPN Ultra",
       "statusDescription": "Métricas operativas actuales de **{{ .Host }}**",
       "backupTitle": "🗄️ Copia de seguridad de la base de datos",
-      "backupDescription": "Archivo de copia de seguridad de 3x-ui generado el `{{ .Time }}`",
+      "backupDescription": "Archivo de copia de seguridad de VPN Ultra generado el `{{ .Time }}`",
       "backupUnavailable": "❌ Servicio de copia de seguridad no disponible",
       "backupFailed": "❌ No se pudo leer la copia de seguridad de la base de datos: {{ .Error }}",
       "usageHint": "⚠️ Uso: `!usage <email>` o `/usage <email>`",
@@ -3272,14 +3272,14 @@
   },
   "wechat": {
     "test": {
-      "title": "Prueba de notificación de WeChat de 3x-ui",
+      "title": "Prueba de notificación de WeChat de VPN Ultra",
       "body": "Esta es una notificación de prueba de 3x-ui. No incluye archivos de base de datos ni de configuración."
     },
     "report": {
-      "title": "Informe de estado de 3x-ui",
+      "title": "Informe de estado de VPN Ultra",
       "counts": "Total: {{ .Total }} | Deshabilitados: {{ .Disabled }} | Caducados: {{ .Expired }} | Agotados: {{ .Depleted }}",
-      "trafficUsed": "Tráfico usado de 3x-ui",
-      "trafficRemaining": "Tráfico restante de 3x-ui",
+      "trafficUsed": "Tráfico usado de VPN Ultra",
+      "trafficRemaining": "Tráfico restante de VPN Ultra",
       "trafficQuotaUnset": "Cuota no configurada"
     }
   },

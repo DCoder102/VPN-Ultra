@@ -1,3 +1,4 @@
+import { SavedProfiles } from './ConnectionProfiles';
 import ClientWireguardDevices from './ClientWireguardDevices';
 import { useClientWireguardDevices } from '@/hooks/useClientWireguardDevices';
 import { useEffect, useMemo, useState } from 'react';
@@ -108,7 +109,7 @@ export default function ClientInfoModal({
   onOpenChange,
 }: ClientInfoModalProps) {
   const { datepicker } = useDatepicker();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const expiryLabel = (ts?: number) => {
     if (!ts) return '∞';
     if (ts < 0) {
@@ -717,54 +718,63 @@ export default function ClientInfoModal({
               </>
             )}
 
+            {client?.email && open && (
+              <SavedProfiles
+                key={client.email}
+                email={client.email}
+                fa={i18n.language.startsWith('fa')}
+              />
+            )}
             {links.length > 0 && (
               <>
                 <Divider>{t('pages.inbounds.copyLink')}</Divider>
-                {links.map((link, idx) => {
-                  const parts = parseLinkParts(link);
-                  const fallback = `${t('pages.clients.link')} ${idx + 1}`;
-                  const rowTitle = (parts && linkMetaText(parts)) || fallback;
-                  const qrRemark = parts?.remark || rowTitle;
-                  const canQr = !isPostQuantumLink(link);
-                  return (
-                    <div key={idx} className="link-row">
-                      {parts ? (
-                        <LinkTags parts={parts} />
-                      ) : (
-                        <Tag className="link-row-tag">LINK</Tag>
-                      )}
-                      <span className="link-row-title" title={rowTitle}>
-                        {rowTitle}
-                      </span>
-                      <div className="link-row-actions">
-                        <Tooltip title={t('copy')}>
-                          <Button
-                            size="small"
-                            icon={<CopyOutlined aria-hidden />}
-                            aria-label={t('copy')}
-                            onClick={() => copyValue(link)}
-                          />
-                        </Tooltip>
-                        {canQr && (
-                          <Popover
-                            trigger="click"
-                            placement="left"
-                            destroyOnHidden
-                            content={<QrPanel value={link} remark={qrRemark} size={220} />}
-                          >
-                            <Tooltip title={t('pages.clients.qrCode')}>
-                              <Button
-                                size="small"
-                                icon={<QrcodeOutlined aria-hidden />}
-                                aria-label={t('pages.clients.qrCode')}
-                              />
-                            </Tooltip>
-                          </Popover>
+                {links
+                  .filter((link, idx) => links.indexOf(link) === idx)
+                  .map((link, idx) => {
+                    const parts = parseLinkParts(link);
+                    const fallback = `${t('pages.clients.link')} ${idx + 1}`;
+                    const rowTitle = (parts && linkMetaText(parts)) || fallback;
+                    const qrRemark = parts?.remark || rowTitle;
+                    const canQr = !isPostQuantumLink(link);
+                    return (
+                      <div key={idx} className="link-row">
+                        {parts ? (
+                          <LinkTags parts={parts} />
+                        ) : (
+                          <Tag className="link-row-tag">LINK</Tag>
                         )}
+                        <span className="link-row-title" title={rowTitle}>
+                          {rowTitle}
+                        </span>
+                        <div className="link-row-actions">
+                          <Tooltip title={t('copy')}>
+                            <Button
+                              size="small"
+                              icon={<CopyOutlined aria-hidden />}
+                              aria-label={t('copy')}
+                              onClick={() => copyValue(link)}
+                            />
+                          </Tooltip>
+                          {canQr && (
+                            <Popover
+                              trigger="click"
+                              placement="left"
+                              destroyOnHidden
+                              content={<QrPanel value={link} remark={qrRemark} size={220} />}
+                            >
+                              <Tooltip title={t('pages.clients.qrCode')}>
+                                <Button
+                                  size="small"
+                                  icon={<QrcodeOutlined aria-hidden />}
+                                  aria-label={t('pages.clients.qrCode')}
+                                />
+                              </Tooltip>
+                            </Popover>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
               </>
             )}
 
