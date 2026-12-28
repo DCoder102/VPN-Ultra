@@ -27,7 +27,7 @@ cleanup(){
   if [[ -n "${pid:-}" ]]; then kill -TERM "$pid" 2>/dev/null || true; wait "$pid" || true; fi
   if [[ "$kind" == gre ]]; then ip -n dial link del dialgre || true; fi
   if [[ "$kind" == awg ]]; then ip -n dial link del dialawg || true; fi
-  if [[ "$kind" == wg ]]; then ip -n dial link del dialwg || true; fi
+  if [[ "$kind" == wg ]]; then ip -n dial link del dialwg || true; rm -f /etc/wireguard/dialwg.conf; fi
 }
 trap cleanup EXIT
 case "$kind" in
@@ -76,7 +76,10 @@ awg)
 wg)
   iface=dialwg
   ip -n dial link add dialwg type wireguard
-  ip netns exec dial wg setconf dialwg /root/wg.conf
+  # Ubuntu's wg AppArmor profile permits configuration under /etc/wireguard.
+  install -d -m 700 /etc/wireguard
+  install -m 600 /root/wg.conf /etc/wireguard/dialwg.conf
+  ip netns exec dial wg setconf dialwg /etc/wireguard/dialwg.conf
   ip -n dial address add "$(cat wg-addr)" dev dialwg
   ip -n dial link set dialwg mtu 1380 up ;;
 ssh)

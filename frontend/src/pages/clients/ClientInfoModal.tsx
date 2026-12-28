@@ -120,6 +120,7 @@ export default function ClientInfoModal({
   };
   const dateLabel = (ts?: number) => (!ts || ts <= 0 ? '-' : IntlUtil.formatDate(ts, datepicker));
   const [messageApi, messageContextHolder] = message.useMessage();
+  const [expandedFor, setExpandedFor] = useState<string>();
   const [links, setLinks] = useState<string[]>([]);
   const [clientIps, setClientIps] = useState<ClientIpInfo[]>([]);
   const [ipsLoading, setIpsLoading] = useState(false);
@@ -728,8 +729,19 @@ export default function ClientInfoModal({
             {links.length > 0 && (
               <>
                 <Divider>{t('pages.inbounds.copyLink')}</Divider>
-                {links
-                  .filter((link, idx) => links.indexOf(link) === idx)
+                {links.some((item) => /^wireguard:\/\//i.test(item)) && (
+                  <Button
+                    size="small"
+                    onClick={() =>
+                      setExpandedFor(expandedFor === client?.email ? undefined : client?.email)
+                    }
+                  >
+                    {expandedFor === client?.email ? '−' : '+'} WireGuard ·{' '}
+                    {links.filter((item) => /^wireguard:\/\//i.test(item)).length}
+                  </Button>
+                )}
+                {Array.from(new Set(links))
+                  .filter((link) => expandedFor === client?.email || !/^wireguard:\/\//i.test(link))
                   .map((link, idx) => {
                     const parts = parseLinkParts(link);
                     const fallback = `${t('pages.clients.link')} ${idx + 1}`;

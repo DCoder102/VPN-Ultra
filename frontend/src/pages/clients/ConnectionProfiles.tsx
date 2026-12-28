@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Flex, Modal, QRCode, Space, Typography } from 'antd';
+import { Alert, Button, Flex, Modal, QRCode, Select, Space, Typography } from 'antd';
 import { withBasePath } from '@/api/http-init';
 import { HttpUtil } from '@/utils';
 
@@ -16,8 +16,10 @@ export function ConnectionProfiles({
   fa: boolean;
 }) {
   const [detail, setDetail] = useState<{ name: string; files: string[] }>();
+  const [device, setDevice] = useState(0);
   const root = '/panel/api/ultra/profile/';
   async function show(row: Listener) {
+    setDevice(0);
     const protocol = row.protocol === 'wg-c' ? 'wgc' : row.protocol;
     const name = protocol + '-' + row.id;
     if (['wgc', 'awg'].includes(protocol)) {
@@ -96,26 +98,43 @@ export function ConnectionProfiles({
         {detail?.files.length === 0 && (
           <Alert type="warning" title={fa ? 'کانفیگی موجود نیست' : 'No configuration available'} />
         )}
-        {detail?.files.map((value, i) => (
-          <Flex vertical gap={12} key={i} style={{ marginBlock: 16 }}>
-            <Typography.Paragraph
-              dir="ltr"
-              copyable
-              style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
-            >
-              {value}
-            </Typography.Paragraph>
-            <Button
-              download={
-                detail.name + '-' + (i + 1) + (/^\[Interface\]/.test(value) ? '.conf' : '.txt')
-              }
-              href={'data:text/plain;charset=utf-8,' + encodeURIComponent(value)}
-            >
-              {fa ? 'دانلود' : 'Download'}
-            </Button>
-            {new TextEncoder().encode(value).length < 1200 && <QRCode value={value} size={232} />}
-          </Flex>
-        ))}
+        {detail && detail.files.length > 1 && (
+          <Select
+            style={{ width: '100%' }}
+            aria-label={fa ? 'دستگاه' : 'Device'}
+            value={device}
+            options={detail.files.map((_, i) => ({
+              value: i,
+              label: (fa ? 'دستگاه ' : 'Device ') + (i + 1),
+            }))}
+            onChange={setDevice}
+          />
+        )}
+        {detail?.files.map(
+          (value, i) =>
+            i === device && (
+              <Flex vertical gap={12} key={i} style={{ marginBlock: 16 }}>
+                <Typography.Paragraph
+                  dir="ltr"
+                  copyable
+                  style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
+                >
+                  {value}
+                </Typography.Paragraph>
+                <Button
+                  download={
+                    detail.name + '-' + (i + 1) + (/^\[Interface\]/.test(value) ? '.conf' : '.txt')
+                  }
+                  href={'data:text/plain;charset=utf-8,' + encodeURIComponent(value)}
+                >
+                  {fa ? 'دانلود' : 'Download'}
+                </Button>
+                {new TextEncoder().encode(value).length < 1200 && (
+                  <QRCode value={value} size={232} />
+                )}
+              </Flex>
+            ),
+        )}
       </Modal>
     </Flex>
   );
