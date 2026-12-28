@@ -28,5 +28,5 @@ RestartSec=5
 TimeoutStopSec=45
 KillMode=mixed
 # The Unix socket is not published until database initialization has finished.
-ExecStartPost=/usr/bin/timeout 60 /bin/sh -c 'until test -S /run/vpn-ultra/worker.sock; do sleep 1; done'
-TimeoutStartSec=75
+ExecStartPost=/usr/bin/timeout 90 /bin/sh -c 'until /usr/bin/curl -fs --max-time 4 --unix-socket /run/vpn-ultra/worker.sock http://localhost/overview -o /dev/null; do sleep 1; done'
+TimeoutStartSec=110

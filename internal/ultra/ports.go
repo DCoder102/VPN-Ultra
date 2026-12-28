@@ -1,0 +1,79 @@
+package ultra
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"os"
+	"strconv"
+
+	"github.com/mhsanaei/3x-ui/v3/internal/database"
+	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+)
+
+func boxPort(port int) bool {
+	return port == 10443 || port == 11443 || port == 19867
+}
+
+// ReservedPort includes enabled, local listeners even while a daemon is restarting.
+func ReservedPort(ctx context.Context, port int, ignoreID int, ignoreBox bool) (string, error) {
+	if port <= 0 {
+		return "", nil
+	}
+	if !ignoreBox && boxPort(port) && boxReady() {
+		return "sing-box", nil
+	}
+	const path = "/run/vpn-ultra/vpn-ui.db"
+	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
+		return "", nil
+	}
+	db, err := sql.Open("sqlite3", "file:"+path+"?mode=ro&_busy_timeout=1500")
+	if err != nil {
+		return "", err
+	}
+	defer db.Close()
+	var protocol string
+	err = db.QueryRowContext(ctx, "SELECT protocol FROM inbounds WHERE enable=1 AND port=? AND id<>? AND protocol<>'gre' LIMIT 1", port, ignoreID).Scan(&protocol)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return protocol, err
+}
+
+func checkListener(ctx context.Context, port, ignoreID int, ignoreBox bool) error {
+	if port < 1 || port > 65535 {
+		return errors.New("invalid listener port")
+	}
+	owner, err := ReservedPort(ctx, port, ignoreID, ignoreBox)
+	if err != nil {
+		return errors.New("cannot verify VPN port reservations")
+	}
+	if owner != "" {
+		return fmt.Errorf("port %d is reserved by %s", port, owner)
+	}
+	db := database.GetDB().WithContext(ctx)
+	var count int64
+	if err = db.Model(&model.Inbound{}).Where("node_id IS NULL AND enable = ? AND port = ?", true, port).Count(&count).Error; err != nil {
+		return errors.New("cannot verify Xray ports")
+	}
+	if count > 0 {
+		return fmt.Errorf("port %d is reserved by Xray", port)
+	}
+	var settings []model.Setting
+	if err = db.Where("key IN ?", []string{"webPort", "subPort"}).Find(&settings).Error; err != nil {
+		return errors.New("cannot verify panel ports")
+	}
+	ports := map[string]int{"webPort": 2053, "subPort": 2096}
+	for _, s := range settings {
+		if n, e := strconv.Atoi(s.Value); e == nil {
+			ports[s.Key] = n
+		}
+	}
+	for key, n := range ports {
+		if n == port {
+			return fmt.Errorf("port %d is reserved by %s", port, key)
+		}
+	}
+	return nil
+}

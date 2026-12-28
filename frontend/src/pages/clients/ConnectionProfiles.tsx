@@ -1,0 +1,122 @@
+import { useState } from 'react';
+import { Alert, Button, Flex, Modal, QRCode, Space, Typography } from 'antd';
+import { withBasePath } from '@/api/http-init';
+import { HttpUtil } from '@/utils';
+
+type Listener = { id: number; remark: string; protocol: string; port: number };
+type Credential = { login: string; password: string };
+
+export function ConnectionProfiles({
+  rows,
+  profile,
+  fa,
+}: {
+  rows: Listener[];
+  profile: Credential;
+  fa: boolean;
+}) {
+  const [detail, setDetail] = useState<{ name: string; files: string[] }>();
+  const root = '/panel/api/ultra/profile/';
+  async function show(row: Listener) {
+    const protocol = row.protocol === 'wg-c' ? 'wgc' : row.protocol;
+    const name = protocol + '-' + row.id;
+    if (['wgc', 'awg'].includes(protocol)) {
+      const result = await HttpUtil.get<{ config: string }[]>(root + row.id + '/' + protocol, {
+        email: profile.login,
+      });
+      if (!result.success) return;
+      setDetail({
+        name,
+        files: [...new Set((result.obj ?? []).map((item) => item.config).filter(Boolean))],
+      });
+      return;
+    }
+    const host = window.location.hostname;
+    const endpoint = host + (row.port ? ':' + row.port : '');
+    const credentials =
+      encodeURIComponent(profile.login) + ':' + encodeURIComponent(profile.password);
+    const value =
+      protocol === 'AnyTLS'
+        ? 'anytls://' +
+          encodeURIComponent(profile.password) +
+          '@' +
+          endpoint +
+          '?security=tls&sni=' +
+          encodeURIComponent(host)
+        : protocol === 'NaiveProxy'
+          ? 'naive+https://' + credentials + '@' + endpoint
+          : protocol === 'ssh'
+            ? 'ssh://' + credentials + '@' + endpoint
+            : [
+                protocol,
+                endpoint,
+                'Username: ' + profile.login,
+                'Password: ' + profile.password,
+              ].join('\n');
+    setDetail({ name, files: [value] });
+  }
+  return (
+    <Flex vertical gap={8}>
+      {rows.map((row) => (
+        <Flex key={row.id} align="center" justify="space-between" wrap gap={6}>
+          <Typography.Text>
+            {row.remark} · {row.protocol} {row.port || ''}
+          </Typography.Text>
+          {row.protocol === 'openvpn' ? (
+            <Space>
+              {['udp', 'tcp'].map((proto) => (
+                <Button
+                  key={proto}
+                  size="small"
+                  href={withBasePath(root + row.id + '/ovpn/' + proto)}
+                  download
+                >
+                  {proto.toUpperCase()} .ovpn
+                </Button>
+              ))}
+            </Space>
+          ) : row.protocol === 'mtproto' || row.protocol === 'gre' ? (
+            <Button href={withBasePath('/panel/vpn')}>
+              {fa ? 'تنظیمات ورودی' : 'Inbound settings'}
+            </Button>
+          ) : (
+            <Button size="small" onClick={() => void show(row)}>
+              {fa ? 'مشخصات اتصال' : 'Connection details'}
+            </Button>
+          )}
+        </Flex>
+      ))}
+      <Modal
+        open={!!detail}
+        title={detail?.name}
+        onCancel={() => setDetail(undefined)}
+        footer={null}
+        destroyOnHidden
+      >
+        {detail?.files.length === 0 && (
+          <Alert type="warning" title={fa ? 'کانفیگی موجود نیست' : 'No configuration available'} />
+        )}
+        {detail?.files.map((value, i) => (
+          <Flex vertical gap={12} key={i} style={{ marginBlock: 16 }}>
+            <Typography.Paragraph
+              dir="ltr"
+              copyable
+              style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
+            >
+              {value}
+            </Typography.Paragraph>
+            <Button
+              download={
+                detail.name + '-' + (i + 1) + (/^\[Interface\]/.test(value) ? '.conf' : '.txt')
+              }
+              href={'data:text/plain;charset=utf-8,' + encodeURIComponent(value)}
+            >
+              {fa ? 'دانلود' : 'Download'}
+            </Button>
+            {new TextEncoder().encode(value).length < 1200 && <QRCode value={value} size={232} />}
+          </Flex>
+        ))}
+      </Modal>
+    </Flex>
+  );
+}

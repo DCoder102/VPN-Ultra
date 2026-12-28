@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -74,6 +75,14 @@ func forward(c *gin.Context) {
 		for _, vs := range form {
 			if len(vs) != 1 {
 				c.AbortWithStatus(400)
+				return
+			}
+		}
+		if strings.HasPrefix(op, "/inbounds") && form.Get("enable") != "false" && form.Get("protocol") != "gre" {
+			port, _ := strconv.Atoi(form.Get("port"))
+			id, _ := strconv.Atoi(strings.TrimPrefix(op, "/inbounds/"))
+			if err := checkListener(c.Request.Context(), port, id, false); err != nil {
+				c.JSON(http.StatusOK, gin.H{"success": false, "msg": err.Error()})
 				return
 			}
 		}

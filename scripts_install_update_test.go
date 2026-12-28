@@ -184,7 +184,7 @@ func TestUpdateStagesArchiveAndEnforcesChecksumPolicy(t *testing.T) {
 		scriptFunction(t, "update.sh", "_write_update_status") +
 		strings.NewReplacer(
 			"/etc/init.d/x-ui", "$TEST_ROOT/init.d/x-ui",
-			"/usr/bin/x-ui", "$TEST_ROOT/bin/x-ui",
+			"/usr/bin/.vpn-ultra-menu", "$TEST_ROOT/bin/x-ui",
 			"/var/log/x-ui", "$TEST_ROOT/log",
 		).Replace(scriptFunction(t, "update.sh", "update_x-ui"))
 
@@ -692,7 +692,7 @@ func TestInstallStagesArchiveBeforeRemovingExisting(t *testing.T) {
 		scriptFunction(t, "install.sh", "is_nonempty_regular_file") +
 		scriptFunction(t, "install.sh", "_cleanup_install_exit") +
 		strings.NewReplacer(
-			"/usr/bin/x-ui", "$TEST_ROOT/bin/x-ui",
+			"/usr/bin/.vpn-ultra-menu", "$TEST_ROOT/bin/x-ui",
 			"/var/log/x-ui", "$TEST_ROOT/log",
 			"/etc/.git", "$TEST_ROOT/etc/.git",
 			"/etc/init.d/x-ui", "$TEST_ROOT/init.d/x-ui",

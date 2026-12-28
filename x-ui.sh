@@ -777,14 +777,26 @@ before_show_menu() {
 # Remote installation is opt-in. The default private repository requires
 # downloading the release ZIP on an authenticated machine first.
 ultra_online_update() {
-    if [[ "${VPN_ULTRA_ONLINE_UPDATES:-0}" == 1 && "${VPN_ULTRA_REPO:-}" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]]; then return 0; fi
-    echo "Extract a trusted VPN Ultra release ZIP and run sudo bash install.sh inside it." >&2
-    return 1
+    [[ "$VPN_ULTRA_REPO" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || return 1
+    export VPN_ULTRA_ONLINE_UPDATES=1
 }
+
+ultra_fetch_script() (
+    set -eu
+    umask 077
+    case "$1" in quick-install.sh|update.sh) ;; *) exit 2 ;; esac
+    local script
+    script=$(mktemp)
+    trap 'rm -f -- "$script"' EXIT
+    curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --connect-timeout 15 "https://raw.githubusercontent.com/$VPN_ULTRA_REPO/main/$1" -o "$script"
+    test -s "$script"
+    bash -n "$script"
+    bash "$script"
+)
 
 install() {
     ultra_online_update || return 1
-    bash <(curl -Ls https://raw.githubusercontent.com/${VPN_ULTRA_REPO:?Set VPN_ULTRA_REPO to the project owner/repository}/main/install.sh)
+    ultra_fetch_script quick-install.sh
     if [[ $? == 0 ]]; then
         if [[ $# == 0 ]]; then
             start
@@ -796,7 +808,7 @@ install() {
 
 update() {
     ultra_online_update || return 1
-    confirm "This function will update all x-ui components to the latest version, and the data will not be lost. Do you want to continue?" "y"
+    confirm "This function will update all VPN Ultra components to the latest version, and the data will not be lost. Do you want to continue?" "y"
     if [[ $? != 0 ]]; then
         LOGE "Cancelled"
         if [[ $# == 0 ]]; then
@@ -804,7 +816,7 @@ update() {
         fi
         return 0
     fi
-    bash <(curl -Ls https://raw.githubusercontent.com/${VPN_ULTRA_REPO:?Set VPN_ULTRA_REPO to the project owner/repository}/main/update.sh)
+    ultra_fetch_script update.sh
     if [[ $? == 0 ]]; then
         LOGI "Update is complete, Panel has automatically restarted "
         before_show_menu
@@ -813,7 +825,7 @@ update() {
 
 update_dev() {
     ultra_online_update || return 1
-    confirm "This will update x-ui to the latest DEV commit (the rolling 'dev-latest' build, not a stable release). Your data is preserved. Continue?" "y"
+    confirm "This will update VPN Ultra to the latest DEV commit (the rolling 'dev-latest' build, not a stable release). Your data is preserved. Continue?" "y"
     if [[ $? != 0 ]]; then
         LOGE "Cancelled"
         if [[ $# == 0 ]]; then
@@ -823,7 +835,7 @@ update_dev() {
     fi
     # XUI_UPDATE_TAG tells update.sh to install the dev-latest pre-release
     # instead of the latest stable tag.
-    XUI_UPDATE_TAG="dev-latest" bash <(curl -Ls https://raw.githubusercontent.com/${VPN_ULTRA_REPO:?Set VPN_ULTRA_REPO to the project owner/repository}/main/update.sh)
+    XUI_UPDATE_TAG="dev-latest" ultra_fetch_script update.sh
     if [[ $? == 0 ]]; then
         LOGI "Dev update is complete, Panel has automatically restarted "
         before_show_menu
@@ -833,11 +845,11 @@ update_dev() {
 replace_xui_script() {
     local url="$1"
     local use_if_modified_since="$2"
-    local temp_file="/usr/bin/x-ui-temp.$$"
+    local temp_file="/usr/bin/.vpn-ultra-menu-temp.$$"
 
     rm -f "$temp_file"
     if [[ "$use_if_modified_since" == "true" ]]; then
-        curl -fLRo "$temp_file" -z /usr/bin/x-ui "$url"
+        curl -fLRo "$temp_file" -z /usr/bin/.vpn-ultra-menu "$url"
     else
         curl -fLRo "$temp_file" "$url"
     fi
@@ -848,20 +860,20 @@ replace_xui_script() {
 
     if [[ ! -s "$temp_file" ]]; then
         rm -f "$temp_file"
-        # -z above means "not modified since /usr/bin/x-ui" rather than a
+        # -z above means "not modified since /usr/bin/.vpn-ultra-menu" rather than a
         # real failure, so an empty download here is success, not an error.
         [[ "$use_if_modified_since" == "true" ]] && return 0
         return 1
     fi
 
-    mv -f "$temp_file" /usr/bin/x-ui
+    mv -f "$temp_file" /usr/bin/.vpn-ultra-menu
     if [[ $? != 0 ]]; then
         rm -f "$temp_file"
         return 1
     fi
     # The move already landed the new script; a transient chmod failure here
     # shouldn't make callers think the whole replace failed.
-    chmod +x /usr/bin/x-ui
+    chmod +x /usr/bin/.vpn-ultra-menu
     return 0
 }
 
@@ -980,7 +992,7 @@ uninstall() {
     echo ""
     echo -e "Uninstalled Successfully.\n"
     echo "If you need to install this panel again, you can use below command:"
-    echo "Install from the VPN Ultra ZIP with bash install.sh"
+    echo "sudo bash -c \"\$(curl -fsSL https://raw.githubusercontent.com/DCoder102/VPN-Ultra/main/quick-install.sh)\""
     echo ""
     # Trap the SIGTERM signal
     trap delete_script SIGTERM
@@ -1011,7 +1023,7 @@ reset_user() {
 
     echo -e "Panel login username has been reset to: ${green} ${config_account} ${plain}"
     echo -e "Panel login password has been reset to: ${green} ${config_password} ${plain}"
-    echo -e "${green} Please use the new login username and password to access the X-UI panel. Also remember them! ${plain}"
+    echo -e "${green} Please use the new login username and password to access the VPN Ultra panel. Also remember them! ${plain}"
     confirm_restart
 }
 
@@ -4502,34 +4514,34 @@ migrate_db_prompt() {
 
 show_usage() {
     echo -e "┌────────────────────────────────────────────────────────────────┐
-│  ${blue}x-ui control menu usages (subcommands):${plain}                       │
+│  ${blue}vpn-ultra control menu usages (subcommands):${plain}                       │
 │                                                                │
-│  ${blue}x-ui${plain}                       - Admin Management Script          │
-│  ${blue}x-ui start${plain}                 - Start                            │
-│  ${blue}x-ui stop${plain}                  - Stop                             │
-│  ${blue}x-ui restart${plain}               - Restart                          │
-|  ${blue}x-ui restart-xray${plain}          - Restart Xray                     │
-│  ${blue}x-ui status${plain}                - Current Status                   │
-│  ${blue}x-ui settings${plain}              - Current Settings                 │
-│  ${blue}x-ui enable${plain}                - Enable Autostart on OS Startup   │
-│  ${blue}x-ui disable${plain}               - Disable Autostart on OS Startup  │
-│  ${blue}x-ui log${plain}                   - Check logs                       │
-│  ${blue}x-ui banlog${plain}                - Check Fail2ban ban logs          │
-│  ${blue}x-ui update${plain}                - Update                           │
-│  ${blue}x-ui update-dev${plain}            - Update to Dev channel (latest)   │
-│  ${blue}x-ui update-all-geofiles${plain}   - Update all geo files             │
-│  ${blue}x-ui migrateDB [file]${plain}      - Convert .db <-> .dump (SQLite)   │
-│  ${blue}x-ui pgclient [ver]${plain}        - Upgrade pg_dump/pg_restore tools │
-│  ${blue}x-ui legacy${plain}                - Legacy version                   │
-│  ${blue}x-ui install${plain}               - Install                          │
-│  ${blue}x-ui uninstall${plain}             - Uninstall                        │
+│  ${blue}vpn-ultra${plain}                       - Admin Management Script          │
+│  ${blue}vpn-ultra start${plain}                 - Start                            │
+│  ${blue}vpn-ultra stop${plain}                  - Stop                             │
+│  ${blue}vpn-ultra restart${plain}               - Restart                          │
+|  ${blue}vpn-ultra restart-xray${plain}          - Restart Xray                     │
+│  ${blue}vpn-ultra status${plain}                - Current Status                   │
+│  ${blue}vpn-ultra settings${plain}              - Current Settings                 │
+│  ${blue}vpn-ultra enable${plain}                - Enable Autostart on OS Startup   │
+│  ${blue}vpn-ultra disable${plain}               - Disable Autostart on OS Startup  │
+│  ${blue}vpn-ultra log${plain}                   - Check logs                       │
+│  ${blue}vpn-ultra banlog${plain}                - Check Fail2ban ban logs          │
+│  ${blue}vpn-ultra update${plain}                - Update                           │
+│  ${blue}vpn-ultra update-dev${plain}            - Update to Dev channel (latest)   │
+│  ${blue}vpn-ultra update-all-geofiles${plain}   - Update all geo files             │
+│  ${blue}vpn-ultra migrateDB [file]${plain}      - Convert .db <-> .dump (SQLite)   │
+│  ${blue}vpn-ultra pgclient [ver]${plain}        - Upgrade pg_dump/pg_restore tools │
+│  ${blue}vpn-ultra legacy${plain}                - Legacy version                   │
+│  ${blue}vpn-ultra install${plain}               - Install                          │
+│  ${blue}vpn-ultra uninstall${plain}             - Uninstall                        │
 └────────────────────────────────────────────────────────────────┘"
 }
 
 show_menu() {
     echo -e "
 ╔────────────────────────────────────────────────╗
-│  ${green}VPN Ultra 1.2.0 Management${plain}                │
+│  ${green}VPN Ultra $(cat "$xui_folder/VERSION" 2>/dev/null) Management${plain}                │
 │  ${green}0.${plain} Exit Script                               │
 │────────────────────────────────────────────────│
 │  ${green}1.${plain} Install                                   │

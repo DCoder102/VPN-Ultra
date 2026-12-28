@@ -159,7 +159,7 @@ setup_fail2ban_iplimit() {
 	for script, name := range map[string]string{"install.sh": "setup_install", "update.sh": "setup_update"} {
 		wrapper := scriptFunction(t, script, "setup_fail2ban")
 		wrapper = strings.Replace(wrapper, "setup_fail2ban() {", name+"() {", 1)
-		wrapper = strings.ReplaceAll(wrapper, "/usr/bin/x-ui", filepath.Join(dir, "x-ui"))
+		wrapper = strings.ReplaceAll(wrapper, "/usr/bin/.vpn-ultra-menu", filepath.Join(dir, "x-ui"))
 		driver += wrapper
 	}
 	driver += "\nexport NONINTERACTIVE=1\n"

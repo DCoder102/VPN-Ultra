@@ -129,7 +129,7 @@ func (s *PanelService) RestartPanel(delay time.Duration) error {
 // GetUpdateInfo checks GitHub for the latest 3x-ui release. When the dev channel
 // is enabled on a dev build it compares commits against the rolling dev release;
 // otherwise it compares versions against the latest stable tag.
-const ultraVersion = "1.2.0"
+var ultraVersion = config.GetBaseVersion()
 
 func releaseRepo() string {
 	repo := os.Getenv("VPN_ULTRA_REPO")

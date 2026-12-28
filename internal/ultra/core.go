@@ -76,6 +76,14 @@ func coreAction(c *gin.Context, op string) {
 		c.AbortWithStatus(http.StatusMethodNotAllowed)
 		return
 	}
+	if action == "enable" || action == "install" {
+		for _, port := range []int{10443, 11443, 19867} {
+			if err := checkListener(c.Request.Context(), port, 0, true); err != nil {
+				c.JSON(http.StatusOK, gin.H{"success": false, "msg": err.Error()})
+				return
+			}
+		}
+	}
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 25*time.Second)
 	defer cancel()
 	if exec.CommandContext(ctx, "systemd-run", args...).Run() != nil {

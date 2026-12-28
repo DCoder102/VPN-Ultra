@@ -70,7 +70,7 @@ type Tunnel = {
 };
 type Tunnels = { vpn: Tunnel[]; ssh: Tunnel[]; kinds: Kind[] };
 
-export default function VpnPage() {
+export default function VpnPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { i18n, t } = useTranslation();
   const tr = (en: string, fa: string) => (i18n.language.startsWith('fa') ? fa : en);
   const { isDark, isUltra, antdThemeConfig } = useTheme();
@@ -227,6 +227,21 @@ export default function VpnPage() {
   };
   const coreCards = (
     <Flex vertical gap={18}>
+      <Card title="Xray" extra={<Tag color="blue">{tr('Built in', 'داخلی')}</Tag>}>
+        <Space wrap>
+          <Button href={withBasePath('/panel/inbounds')}>{t('menu.inbounds')}</Button>
+          <Button href={withBasePath('/panel/xray')}>{'Xray Config'}</Button>
+          <Button onClick={() => void HttpUtil.post('/panel/api/server/restartXrayService')}>
+            {tr('Restart', 'راه‌اندازی مجدد')}
+          </Button>
+          <Popconfirm
+            title={tr('Stop Xray?', 'توقف Xray؟')}
+            onConfirm={() => HttpUtil.post('/panel/api/server/stopXrayService')}
+          >
+            <Button danger>{tr('Stop', 'توقف')}</Button>
+          </Popconfirm>
+        </Space>
+      </Card>
       {box && (
         <Card
           title="sing-box"
@@ -559,6 +574,118 @@ export default function VpnPage() {
       )}
     </Flex>
   );
+  const content = (
+    <>
+      {holder}
+      <Flex vertical gap={16}>
+        <Flex align="center" justify="space-between" wrap gap={12}>
+          <Typography.Title level={3} style={{ margin: 0 }}>
+            <SafetyCertificateOutlined aria-hidden /> {t('menu.vpn')}
+          </Typography.Title>
+          <Button
+            icon={<ReloadOutlined aria-hidden />}
+            loading={busy}
+            onClick={() => {
+              setBusy(true);
+              void refresh();
+            }}
+          >
+            {tr('Refresh', 'به‌روزرسانی')}
+          </Button>
+        </Flex>
+        {error && <Alert type="error" showIcon title={error} />}
+        {data && (
+          <Space wrap>
+            {Object.entries(data.system)
+              .filter(([, v]) => typeof v === 'boolean')
+              .map(([key, v]) => (
+                <Tag key={key} color={v ? 'green' : 'gold'}>
+                  {key} {v ? '✓' : '–'}
+                </Tag>
+              ))}
+            {data.status
+              .filter((s) => ['ipsec', 'radius'].includes(s.name))
+              .map((s) => (
+                <Tag key={s.name}>
+                  {s.name} · {s.state}
+                </Tag>
+              ))}
+          </Space>
+        )}
+        {job && <Spin />}
+        {run && (
+          <Card
+            size="small"
+            title={tr('Operation log', 'گزارش عملیات')}
+            extra={
+              !job && (
+                <Button type="text" onClick={() => setRun(undefined)}>
+                  ×
+                </Button>
+              )
+            }
+          >
+            {run.steps?.map((s, i) => (
+              <div key={i}>
+                <Tag color={s.warn ? 'gold' : s.ok ? 'green' : 'red'}>{s.name}</Tag>
+                {s.msg}
+                {s.log && (
+                  <details>
+                    <summary>Log</summary>
+                    <pre>{s.log}</pre>
+                  </details>
+                )}
+              </div>
+            ))}
+            {run.kept?.map((k) => (
+              <p key={k}>{k}</p>
+            ))}
+            {run.rebootRequired && (
+              <Alert
+                type="warning"
+                title={tr('Host reboot required', 'نیاز به راه‌اندازی مجدد سرور')}
+              />
+            )}
+          </Card>
+        )}
+        {!data && coreCards}
+        {data && (
+          <Tabs
+            defaultActiveKey={embedded ? 'in' : 'cores'}
+            items={[
+              { key: 'cores', label: tr('Cores', 'هسته‌ها'), children: coreCards },
+              {
+                key: 'in',
+                label: t('menu.inbounds') + ' (' + ins.length + ')',
+                children: inbounds,
+              },
+              { key: 'out', label: tr('Tunnels', 'تونل‌ها'), children: tunnels },
+            ]}
+          />
+        )}
+      </Flex>
+      {draft && (
+        <Editor
+          draft={draft}
+          kinds={outs?.kinds ?? []}
+          tr={tr}
+          close={() => setDraft(undefined)}
+          saved={() => {
+            setDraft(undefined);
+            void refresh();
+          }}
+        />
+      )}
+      <Modal open={!!detail} onCancel={() => setDetail('')} footer={null} width={760}>
+        <Typography.Paragraph copyable>
+          <pre dir="ltr" style={{ maxHeight: '65vh', overflow: 'auto', whiteSpace: 'pre-wrap' }}>
+            {detail}
+          </pre>
+        </Typography.Paragraph>
+      </Modal>
+    </>
+  );
+  if (embedded) return <div className="vpn-page">{content}</div>;
   return (
     <ConfigProvider theme={antdThemeConfig}>
       <Layout
@@ -566,116 +693,7 @@ export default function VpnPage() {
       >
         <AppSidebar />
         <Layout className="content-shell">
-          <Layout.Content className="content-area">
-            {holder}
-            <Flex vertical gap={16}>
-              <Flex align="center" justify="space-between" wrap gap={12}>
-                <Typography.Title level={3} style={{ margin: 0 }}>
-                  <SafetyCertificateOutlined aria-hidden /> {t('menu.vpn')}
-                </Typography.Title>
-                <Button
-                  icon={<ReloadOutlined aria-hidden />}
-                  loading={busy}
-                  onClick={() => {
-                    setBusy(true);
-                    void refresh();
-                  }}
-                >
-                  {tr('Refresh', 'به‌روزرسانی')}
-                </Button>
-              </Flex>
-              {error && <Alert type="error" showIcon title={error} />}
-              {data && (
-                <Space wrap>
-                  {Object.entries(data.system)
-                    .filter(([, v]) => typeof v === 'boolean')
-                    .map(([key, v]) => (
-                      <Tag key={key} color={v ? 'green' : 'gold'}>
-                        {key} {v ? '✓' : '–'}
-                      </Tag>
-                    ))}
-                  {data.status
-                    .filter((s) => ['ipsec', 'radius'].includes(s.name))
-                    .map((s) => (
-                      <Tag key={s.name}>
-                        {s.name} · {s.state}
-                      </Tag>
-                    ))}
-                </Space>
-              )}
-              {job && <Spin />}
-              {run && (
-                <Card
-                  size="small"
-                  title={tr('Operation log', 'گزارش عملیات')}
-                  extra={
-                    !job && (
-                      <Button type="text" onClick={() => setRun(undefined)}>
-                        ×
-                      </Button>
-                    )
-                  }
-                >
-                  {run.steps?.map((s, i) => (
-                    <div key={i}>
-                      <Tag color={s.warn ? 'gold' : s.ok ? 'green' : 'red'}>{s.name}</Tag>
-                      {s.msg}
-                      {s.log && (
-                        <details>
-                          <summary>Log</summary>
-                          <pre>{s.log}</pre>
-                        </details>
-                      )}
-                    </div>
-                  ))}
-                  {run.kept?.map((k) => (
-                    <p key={k}>{k}</p>
-                  ))}
-                  {run.rebootRequired && (
-                    <Alert
-                      type="warning"
-                      title={tr('Host reboot required', 'نیاز به راه‌اندازی مجدد سرور')}
-                    />
-                  )}
-                </Card>
-              )}
-              {data && (
-                <Tabs
-                  items={[
-                    { key: 'cores', label: tr('Cores', 'هسته‌ها'), children: coreCards },
-                    {
-                      key: 'in',
-                      label: t('menu.inbounds') + ' (' + ins.length + ')',
-                      children: inbounds,
-                    },
-                    { key: 'out', label: tr('Tunnels', 'تونل‌ها'), children: tunnels },
-                  ]}
-                />
-              )}
-            </Flex>
-            {draft && (
-              <Editor
-                draft={draft}
-                kinds={outs?.kinds ?? []}
-                tr={tr}
-                close={() => setDraft(undefined)}
-                saved={() => {
-                  setDraft(undefined);
-                  void refresh();
-                }}
-              />
-            )}
-            <Modal open={!!detail} onCancel={() => setDetail('')} footer={null} width={760}>
-              <Typography.Paragraph copyable>
-                <pre
-                  dir="ltr"
-                  style={{ maxHeight: '65vh', overflow: 'auto', whiteSpace: 'pre-wrap' }}
-                >
-                  {detail}
-                </pre>
-              </Typography.Paragraph>
-            </Modal>
-          </Layout.Content>
+          <Layout.Content className="content-area">{content}</Layout.Content>
         </Layout>
       </Layout>
     </ConfigProvider>

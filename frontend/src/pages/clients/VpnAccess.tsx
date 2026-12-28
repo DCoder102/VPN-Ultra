@@ -1,3 +1,4 @@
+import { ConnectionProfiles } from './ConnectionProfiles';
 import { selectTagRender } from '@/components/form';
 import { useEffect, useState } from 'react';
 import { Alert, Button, Flex, Form, Input, Select, Space, Tag, Typography } from 'antd';
@@ -34,7 +35,11 @@ export function useVpnAccess(open: boolean, email?: string) {
           : Promise.resolve(null),
       ]);
       if (!live) return;
-      if (!list.success || (email && !saved?.success)) {
+      if (
+        !list?.success ||
+        (list.obj != null && !Array.isArray(list.obj)) ||
+        (email && !saved?.success)
+      ) {
         setStatus('error');
         return;
       }
@@ -139,6 +144,13 @@ export function useVpnAccess(open: boolean, email?: string) {
                   value={profile.password}
                   autoComplete="off"
                 />
+                {!dirty && (
+                  <ConnectionProfiles
+                    rows={rows.filter((row) => profile.inbounds.includes(row.id))}
+                    profile={profile}
+                    fa={fa}
+                  />
+                )}
               </Flex>
             )}
           </>

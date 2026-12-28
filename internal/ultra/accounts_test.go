@@ -148,3 +148,10 @@ func TestBoxConfig(t *testing.T) {
 		t.Fatal("invalid listeners")
 	}
 }
+
+func TestWorkerProfileFiltersSyntheticCards(t *testing.T) {
+	got := importableLinks("trojan://fake@host:123#password\nssh://user@host:22\nssh://user@host:22\nhttps://invalid.example/\n")
+	if len(got) != 1 || got[0] != "ssh://user@host:22" {
+		t.Fatalf("invalid worker profile %q", got)
+	}
+}

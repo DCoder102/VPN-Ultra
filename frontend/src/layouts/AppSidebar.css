@@ -380,3 +380,52 @@ body.dark .ant-drawer-body .drawer-menu .ant-menu-item-group-list {
   background-color: color-mix(in srgb, var(--ant-color-primary) 10%, transparent) !important;
   color: var(--ant-color-primary) !important;
 }
+
+.ultra-dashboard-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  margin-block-end: 16px;
+  background: linear-gradient(115deg, #102441, #153951 65%, #0a5658);
+  color: #ecfffd;
+  border-radius: 18px;
+}
+.ultra-dashboard-title strong {
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+.ultra-dashboard-title > span:last-child {
+  margin-inline-start: auto;
+  color: #b8e3e1;
+  font-size: 13px;
+}
+.ultra-insignia {
+  display: grid;
+  place-items: center;
+  background: #87efcf;
+  color: #0e363f;
+  width: 40px;
+  height: 40px;
+  font: 800 16px system-ui;
+  border-radius: 14px 5px 14px 5px;
+}
+.ant-sidebar .ant-menu-item.ant-menu-item-selected {
+  box-shadow: inset 3px 0 #11ae95;
+  background: rgba(17, 174, 149, 0.14);
+}
+.ant-sidebar .brand-text {
+  font-weight: 750;
+  letter-spacing: -0.04em;
+}
+@media (max-width: 520px) {
+  .ultra-dashboard-title > span:last-child {
+    display: none;
+  }
+}
+
+.ultra-dashboard-title a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

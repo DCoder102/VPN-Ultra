@@ -5,10 +5,10 @@ if [[ $EUID -ne 0 ]]; then echo "Run vpn-ultra with sudo." >&2; exit 1; fi
 case "${1:-menu}" in
   sing-box) shift; exec bash /usr/local/x-ui/sing-box.sh "$@" ;;
   help|--help|-h)
-    echo 'vpn-ultra [menu|sing-box|status|doctor|logs|start|stop|restart|backup [file]|restore file|version]'
+    echo 'vpn-ultra [menu|sing-box|status|doctor|logs|start|stop|restart|backup [file]|restore file|import-xray file|version]'
     echo 'The menu includes certificates, ports, credentials, firewall, Xray and geodata.'
     ;;
-  version|-v) echo 'VPN Ultra 1.2.0';;
+  version|-v) echo "VPN Ultra $(cat /usr/local/x-ui/VERSION)";;
   status) systemctl --no-pager status x-ui.service vpn-ultra.service;;
   doctor)
     failed=0
@@ -27,7 +27,7 @@ for item in data["obj"]["status"]: print(item["name"],item["state"])'
   logs) exec journalctl -u vpn-ultra -u x-ui --no-pager -n 100;;
   start|restart) exec systemctl "$1" vpn-ultra.service x-ui.service;;
   stop) exec systemctl stop x-ui.service vpn-ultra.service;;
-  backup|restore)
+  backup|restore|import-xray)
     command -v python3 >/dev/null || { echo "Install python3 first"; exit 1; }
     for f in /etc/default/x-ui /etc/conf.d/x-ui /etc/sysconfig/x-ui; do
       if [[ -f "$f" ]]; then source "$f"; fi
@@ -35,7 +35,7 @@ for item in data["obj"]["status"]: print(item["name"],item["state"])'
     case "${XUI_DB_TYPE:-sqlite}" in sqlite|'') ;; *) echo "Use the PostgreSQL backup/restore controls in the web panel."; exit 1;; esac
     db="${XUI_DB_FOLDER:-/etc/x-ui}/x-ui.db"
     [[ -s "$db" ]] || { echo "Missing $db"; exit 1; }
-    [[ "$1" != restore || -n "${2:-}" ]] || { echo "Specify a trusted backup file"; exit 1; }
+    [[ "$1" == backup || -n "${2:-}" ]] || { echo "Specify a trusted backup file"; exit 1; }
     file="${2:-$PWD/vpn-ultra-$(date -u +%Y%m%dT%H%M%SZ).db}"
     was_active=()
     for unit in vpn-ultra x-ui; do
@@ -64,6 +64,55 @@ def backup(live,target):
     print("Saved",target)
 live=sqlite3.connect(db)
 if action=="backup": backup(live,file)
+elif action=="import-xray":
+    if os.path.samefile(file,db): raise ValueError("Choose a trusted SQLite backup")
+    if os.path.exists("/etc/vpn-ultra/sing-box/enabled"):
+        raise ValueError("Use a fresh destination before enabling sing-box")
+    source=sqlite3.connect(Path(file).resolve().as_uri()+'?mode=ro',uri=True)
+    source.execute("PRAGMA trusted_schema=OFF")
+    if source.execute("PRAGMA integrity_check").fetchall()!=[("ok",)]: raise ValueError("Damaged backup")
+    tables=("client_groups","clients","inbounds","client_inbounds","client_traffics",
+            "client_external_links","client_hwids","inbound_fallbacks","client_global_traffics")
+    def columns(c,t):
+        return [r[1] for r in c.execute("PRAGMA table_info("+t+")")]
+    names={r[0] for r in source.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    for t in tables:
+        if t not in names or columns(source,t)!=columns(live,t):
+            raise ValueError("Incompatible schema: "+t)
+        if live.execute("SELECT 1 FROM "+t+" LIMIT 1").fetchone():
+            raise ValueError("Destination must be empty: "+t)
+    if source.execute("SELECT 1 FROM inbounds WHERE node_id IS NOT NULL LIMIT 1").fetchone():
+        raise ValueError("Remote node migration requires separate provisioning")
+    owners=live.execute("SELECT id FROM users").fetchall()
+    if len(owners)!=1: raise ValueError("A single destination administrator is required")
+    if len(source.execute("SELECT DISTINCT user_id FROM inbounds").fetchall())>1:
+        raise ValueError("Multiple administrator mappings require manual migration")
+    ports=dict(webPort=2053,subPort=2096)
+    ports.update((k,int(v)) for k,v in live.execute("SELECT key,value FROM settings WHERE key IN ('webPort','subPort')"))
+    used=set(ports.values())
+    if os.path.isfile("/run/vpn-ultra/vpn-ui.db"):
+        raise ValueError("Worker is still running")
+    for port, in source.execute("SELECT port FROM inbounds WHERE enable=1"):
+        if port in used: raise ValueError("Listener conflict on port "+str(port))
+        used.add(port)
+    backup(live,db+'.before-import-'+str(time.time_ns()))
+    live.execute("PRAGMA foreign_keys=ON")
+    with live:
+        live.execute("BEGIN IMMEDIATE")
+        live.execute("PRAGMA defer_foreign_keys=ON")
+        for t in tables:
+            cols=columns(live,t)
+            sql="INSERT INTO "+t+" VALUES ("+",".join("?" for _ in cols)+")"
+            for row in source.execute("SELECT * FROM "+t):
+                values=list(row)
+                if t=="inbounds": values[cols.index("user_id")]=owners[0][0]
+                live.execute(sql,values)
+        live.execute("""INSERT INTO client_traffics(email,enable,total,expiry_time,up,down,inbound_id)
+            SELECT email,enable,coalesce(total_gb,0),coalesce(expiry_time,0),0,0,0 FROM clients c
+            WHERE NOT EXISTS (SELECT 1 FROM client_traffics t WHERE t.email=c.email)""")
+        if live.execute("PRAGMA foreign_key_check").fetchone(): raise ValueError("Missing linked record")
+        check(live)
+    print("Imported local Xray accounts and inbounds. Destination login and settings retained.")
 else:
     if os.path.samefile(file,db): raise ValueError("Choose a backup, not the live database")
     source=sqlite3.connect(Path(file).resolve().as_uri()+'?mode=ro',uri=True)
@@ -75,6 +124,7 @@ else:
 live.close()
 PY
     ;;
-  menu) exec /usr/bin/x-ui;;
-  *) exec /usr/bin/x-ui "$@";;
+  install-awg-kernel) exec /usr/local/x-ui/x-ui install-awg-kernel ;;
+  menu) exec /usr/bin/.vpn-ultra-menu;;
+  *) exec /usr/bin/.vpn-ultra-menu "$@";;
 esac

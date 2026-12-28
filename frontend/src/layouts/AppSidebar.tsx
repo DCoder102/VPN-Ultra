@@ -50,8 +50,8 @@ let hoveredAcrossRemounts = false;
 function VersionBadge({ version, collapsed }: { version: string; collapsed?: boolean }) {
   if (!version) return null;
   return (
-    <span className="sider-version" title="VPN Ultra 1.1.0">
-      {collapsed ? 'VU' : 'VPN Ultra 1.1.0'}
+    <span className="sider-version" title={`VPN Ultra ${version}`}>
+      {collapsed ? 'VU' : `VPN Ultra ${version}`}
     </span>
   );
 }

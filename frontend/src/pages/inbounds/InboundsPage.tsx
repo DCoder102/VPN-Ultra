@@ -1,3 +1,5 @@
+import VpnPage from '../vpn/VpnPage';
+import { Segmented } from 'antd';
 import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -786,6 +788,7 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
     ],
   );
 
+  const [engine, setEngine] = useState('Xray');
   return (
     <ConfigProvider theme={antdThemeConfig}>
       {messageContextHolder}
@@ -795,146 +798,159 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
 
         <Layout className="content-shell">
           <Layout.Content id="content-layout" className="content-area">
-            <Spin
-              aria-live="off"
-              spinning={tableState === 'loading'}
-              delay={200}
-              description={t('loading')}
-              size="large"
-            >
-              {tableState === 'loading' ? (
-                <div className="loading-spacer" />
-              ) : tableState === 'error' ? (
-                <Result
-                  status="error"
-                  title={t('somethingWentWrong')}
-                  subTitle={fetchError}
-                  extra={
-                    <Button type="primary" onClick={() => void retryList({ cancelRefetch: false })}>
-                      {t('refresh')}
-                    </Button>
-                  }
-                />
-              ) : (
-                <Row gutter={[isMobile ? 8 : 16, 12]}>
-                  {[
-                    { label: t('menu.inbounds'), error: refreshError, retry: retryList },
-                    { label: t('menu.settings'), error: defaultsError, retry: retryDefaults },
-                    { label: t('menu.hosts'), error: hostsError, retry: refetchHosts },
-                    { label: t('menu.nodes'), error: nodesError, retry: refetchNodes },
-                  ].map(({ label, error, retry }) =>
-                    error ? (
-                      <Col key={label} span={24}>
+            <Segmented
+              style={{ marginBottom: 16 }}
+              value={engine}
+              options={['Xray', 'VPN / sing-box']}
+              onChange={(v) => setEngine(String(v))}
+            />
+            {engine === 'Xray' ? (
+              <Spin
+                aria-live="off"
+                spinning={tableState === 'loading'}
+                delay={200}
+                description={t('loading')}
+                size="large"
+              >
+                {tableState === 'loading' ? (
+                  <div className="loading-spacer" />
+                ) : tableState === 'error' ? (
+                  <Result
+                    status="error"
+                    title={t('somethingWentWrong')}
+                    subTitle={fetchError}
+                    extra={
+                      <Button
+                        type="primary"
+                        onClick={() => void retryList({ cancelRefetch: false })}
+                      >
+                        {t('refresh')}
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <Row gutter={[isMobile ? 8 : 16, 12]}>
+                    {[
+                      { label: t('menu.inbounds'), error: refreshError, retry: retryList },
+                      { label: t('menu.settings'), error: defaultsError, retry: retryDefaults },
+                      { label: t('menu.hosts'), error: hostsError, retry: refetchHosts },
+                      { label: t('menu.nodes'), error: nodesError, retry: refetchNodes },
+                    ].map(({ label, error, retry }) =>
+                      error ? (
+                        <Col key={label} span={24}>
+                          <Alert
+                            type="warning"
+                            showIcon
+                            title={label + ': ' + error}
+                            action={
+                              <Button
+                                size="small"
+                                onClick={() => void retry({ cancelRefetch: false })}
+                              >
+                                {t('refresh')}
+                              </Button>
+                            }
+                          />
+                        </Col>
+                      ) : null,
+                    )}
+                    <Col span={24}>
+                      <Card size="small" hoverable className="summary-card">
+                        <Row gutter={[16, 12]}>
+                          <Col xs={12} sm={12} md={8}>
+                            <Statistic
+                              title={t('pages.inbounds.totalDownUp')}
+                              value={0}
+                              formatter={() => (
+                                <span>
+                                  <span className="nowrap">
+                                    <ArrowUpOutlined aria-hidden />{' '}
+                                    {SizeFormatter.sizeFormat(totals.up)}
+                                  </span>
+                                  {' / '}
+                                  <span className="nowrap">
+                                    <ArrowDownOutlined aria-hidden />{' '}
+                                    {SizeFormatter.sizeFormat(totals.down)}
+                                  </span>
+                                </span>
+                              )}
+                            />
+                          </Col>
+                          <Col xs={12} sm={12} md={8}>
+                            <Statistic
+                              title={t('pages.inbounds.totalUsage')}
+                              value={SizeFormatter.sizeFormat(totals.up + totals.down)}
+                              prefix={<PieChartOutlined aria-hidden />}
+                            />
+                          </Col>
+                          <Col xs={24} sm={24} md={8}>
+                            <Statistic
+                              title={t('pages.inbounds.inboundCount')}
+                              value={String(dbInbounds.length)}
+                              prefix={<BarsOutlined aria-hidden />}
+                            />
+                          </Col>
+                        </Row>
+                      </Card>
+                    </Col>
+
+                    {(onlineAttributionError || retryingOnlineAttribution) && (
+                      <Col span={24}>
                         <Alert
                           type="warning"
-                          showIcon
-                          title={label + ': ' + error}
+                          title={`${t('online')} · ${t('somethingWentWrong')}`}
                           action={
                             <Button
                               size="small"
-                              onClick={() => void retry({ cancelRefetch: false })}
+                              loading={retryingOnlineAttribution}
+                              onClick={() => void retryOnlineAttribution()}
                             >
                               {t('refresh')}
                             </Button>
                           }
+                          showIcon
                         />
                       </Col>
-                    ) : null,
-                  )}
-                  <Col span={24}>
-                    <Card size="small" hoverable className="summary-card">
-                      <Row gutter={[16, 12]}>
-                        <Col xs={12} sm={12} md={8}>
-                          <Statistic
-                            title={t('pages.inbounds.totalDownUp')}
-                            value={0}
-                            formatter={() => (
-                              <span>
-                                <span className="nowrap">
-                                  <ArrowUpOutlined aria-hidden />{' '}
-                                  {SizeFormatter.sizeFormat(totals.up)}
-                                </span>
-                                {' / '}
-                                <span className="nowrap">
-                                  <ArrowDownOutlined aria-hidden />{' '}
-                                  {SizeFormatter.sizeFormat(totals.down)}
-                                </span>
-                              </span>
-                            )}
-                          />
-                        </Col>
-                        <Col xs={12} sm={12} md={8}>
-                          <Statistic
-                            title={t('pages.inbounds.totalUsage')}
-                            value={SizeFormatter.sizeFormat(totals.up + totals.down)}
-                            prefix={<PieChartOutlined aria-hidden />}
-                          />
-                        </Col>
-                        <Col xs={24} sm={24} md={8}>
-                          <Statistic
-                            title={t('pages.inbounds.inboundCount')}
-                            value={String(dbInbounds.length)}
-                            prefix={<BarsOutlined aria-hidden />}
-                          />
-                        </Col>
-                      </Row>
-                    </Card>
-                  </Col>
+                    )}
 
-                  {(onlineAttributionError || retryingOnlineAttribution) && (
-                    <Col span={24}>
-                      <Alert
-                        type="warning"
-                        title={`${t('online')} · ${t('somethingWentWrong')}`}
-                        action={
-                          <Button
-                            size="small"
-                            loading={retryingOnlineAttribution}
-                            onClick={() => void retryOnlineAttribution()}
-                          >
-                            {t('refresh')}
-                          </Button>
+                    {clientCountsPending && (
+                      <Col span={24}>
+                        <div role="status">
+                          <Spin size="small" /> {t('clients')} · {t('loading')}
+                        </div>
+                      </Col>
+                    )}
+
+                    <Col span={24} aria-busy={clientCountsPending}>
+                      <InboundList
+                        dbInbounds={dbInbounds}
+                        clientCount={clientCount}
+                        clientCountsPending={clientCountsPending}
+                        onlineClients={onlineClients}
+                        lastOnlineMap={lastOnlineMap}
+                        inboundSpeed={inboundSpeed}
+                        expireDiff={expireDiff}
+                        trafficDiff={trafficDiff}
+                        pageSize={pageSize}
+                        isMobile={isMobile}
+                        subEnable={subSettings.enable}
+                        nodesById={nodesById}
+                        hasActiveNode={showNodeInfo}
+                        hosts={hosts}
+                        onAddInbound={onAddInbound}
+                        onGeneralAction={onGeneralAction}
+                        onRowAction={({ key, dbInbound }) =>
+                          onRowAction({ key, dbInbound: dbInbound as unknown as DBInbound })
                         }
-                        showIcon
+                        onBulkDelete={confirmBulkDelete}
                       />
                     </Col>
-                  )}
-
-                  {clientCountsPending && (
-                    <Col span={24}>
-                      <div role="status">
-                        <Spin size="small" /> {t('clients')} · {t('loading')}
-                      </div>
-                    </Col>
-                  )}
-
-                  <Col span={24} aria-busy={clientCountsPending}>
-                    <InboundList
-                      dbInbounds={dbInbounds}
-                      clientCount={clientCount}
-                      clientCountsPending={clientCountsPending}
-                      onlineClients={onlineClients}
-                      lastOnlineMap={lastOnlineMap}
-                      inboundSpeed={inboundSpeed}
-                      expireDiff={expireDiff}
-                      trafficDiff={trafficDiff}
-                      pageSize={pageSize}
-                      isMobile={isMobile}
-                      subEnable={subSettings.enable}
-                      nodesById={nodesById}
-                      hasActiveNode={showNodeInfo}
-                      hosts={hosts}
-                      onAddInbound={onAddInbound}
-                      onGeneralAction={onGeneralAction}
-                      onRowAction={({ key, dbInbound }) =>
-                        onRowAction({ key, dbInbound: dbInbound as unknown as DBInbound })
-                      }
-                      onBulkDelete={confirmBulkDelete}
-                    />
-                  </Col>
-                </Row>
-              )}
-            </Spin>
+                  </Row>
+                )}
+              </Spin>
+            ) : (
+              <VpnPage embedded />
+            )}
           </Layout.Content>
         </Layout>
 

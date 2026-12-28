@@ -137,7 +137,12 @@ func access(c *gin.Context) {
 	if len(ids) == 0 {
 		err = db.Delete(&p).Error
 	} else {
-		err = db.Save(&p).Error
+		err = db.Transaction(func(tx *gorm.DB) error {
+			if err := tx.Save(&p).Error; err != nil {
+				return err
+			}
+			return tx.Where("email = ?", r.Email).FirstOrCreate(&xray.ClientTraffic{Email: r.Email, Enable: r.Enable, ExpiryTime: r.ExpiryTime, Total: r.TotalGB}).Error
+		})
 	}
 	if err != nil {
 		undo(prev, &r)
@@ -306,11 +311,30 @@ func ProfileLinks(p model.VPNAccess, host string) []string {
 	if err != nil {
 		return nil
 	}
+	return importableLinks(string(body))
+}
+
+func importableLinks(body string) []string {
 	var links []string
-	for _, v := range strings.Split(string(body), "\n") {
-		if v != "" && strings.Contains(v, "://") && !strings.ContainsAny(v, "\r\x00") {
-			links = append(links, v)
+	seen := map[string]bool{}
+	for _, v := range strings.Split(body, "\n") {
+		v = strings.TrimSpace(v)
+		u, err := url.Parse(v)
+		if err != nil || u.Host == "" || seen[v] {
+			continue
 		}
+		// The protocol worker never owns actual Trojan listeners. Its legacy
+		// connection cards put credentials in the fragment of a fake proxy.
+		switch u.Scheme {
+		case "wireguard", "wg", "ssh", "tg", "https", "amneziawg", "awg":
+		default:
+			continue
+		}
+		if u.Scheme == "https" && u.Host != "t.me" {
+			continue
+		}
+		seen[v] = true
+		links = append(links, v)
 	}
 	return links
 }

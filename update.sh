@@ -279,11 +279,11 @@ config_after_update() {
 
 # Delegate only to releases that can honor and persist the administrator's choice.
 setup_fail2ban() {
-    if [[ ! -x /usr/bin/x-ui ]] || ! grep -Fq 'setup_fail2ban_for_lifecycle()' /usr/bin/x-ui; then
+    if [[ ! -x /usr/bin/.vpn-ultra-menu ]] || ! grep -Fq 'setup_fail2ban_for_lifecycle()' /usr/bin/.vpn-ultra-menu; then
         echo -e "${yellow}This release does not support the persistent IP Limit setup policy. Skipping automatic setup.${plain}"
         return 0
     fi
-    if ! /usr/bin/x-ui setup-fail2ban update; then
+    if ! /usr/bin/.vpn-ultra-menu setup-fail2ban update; then
         echo -e "${yellow}Fail2ban setup did not finish. Use the IP Limit menu to check its configuration.${plain}"
     fi
     return 0
@@ -468,7 +468,7 @@ EOF
 # atomic mv, so a failed cp/curl or an interrupted mv never leaves a
 # truncated unit file at the live path -- systemd would then fail to parse
 # it on the next daemon-reload/start. Same pattern already used for
-# /usr/bin/x-ui elsewhere in this script. source_is_url picks cp (from a
+# /usr/bin/.vpn-ultra-menu elsewhere in this script. source_is_url picks cp (from a
 # file already extracted from the release tarball) vs curl (GitHub fallback).
 _install_xui_service_unit() {
     local source="$1"
@@ -715,15 +715,15 @@ update_x-ui() {
 
     # The archive's x-ui.sh is built from the same commit as the binary.
     echo -e "${green}Installing x-ui.sh script...${plain}"
-    xui_script_temp="/usr/bin/x-ui-temp.$$"
-    if ! cp -f x-ui.sh "${xui_script_temp}" || ! mv -f "${xui_script_temp}" /usr/bin/x-ui; then
+    xui_script_temp="/usr/bin/.vpn-ultra-menu-temp.$$"
+    if ! cp -f x-ui.sh "${xui_script_temp}" || ! mv -f "${xui_script_temp}" /usr/bin/.vpn-ultra-menu; then
         rm -f "${xui_script_temp}"
         _fail "ERROR: Failed to install x-ui.sh script"
     fi
 
     xui_script_temp=""
     chmod +x "${xui_folder}/x-ui.sh" > /dev/null 2>&1
-    chmod +x /usr/bin/x-ui > /dev/null 2>&1
+    chmod +x /usr/bin/.vpn-ultra-menu > /dev/null 2>&1
     mkdir -p /var/log/x-ui > /dev/null 2>&1
 
     echo -e "${green}Changing owner...${plain}"
@@ -817,6 +817,7 @@ update_x-ui() {
         chmod 644 ${xui_service}/x-ui.service > /dev/null 2>&1
         install -m 0644 "$xui_folder/vpn-ultra.service" "$xui_service/vpn-ultra.service" || _fail "Worker unit installation failed"
         if [[ -f "$xui_folder/vpn-ultra" ]]; then install -m 0755 "$xui_folder/vpn-ultra" /usr/bin/vpn-ultra || exit 1; fi
+            if [[ -f /usr/bin/x-ui && ! -L /usr/bin/x-ui ]] && grep -q "^ultra_online_update()" /usr/bin/x-ui; then rm -f /usr/bin/x-ui; fi
         chmod 0755 "$xui_folder/ultra-worker" || _fail "Worker permission update failed"
         systemctl daemon-reload
         systemctl enable x-ui > /dev/null 2>&1
@@ -828,22 +829,22 @@ update_x-ui() {
     echo -e "${green}x-ui ${tag_version}${plain} updating finished, it is running now..."
     echo -e ""
     echo -e "┌───────────────────────────────────────────────────────┐
-│  ${blue}x-ui control menu usages (subcommands):${plain}              │
+│  ${blue}vpn-ultra control menu usages (subcommands):${plain}              │
 │                                                       │
-│  ${blue}x-ui${plain}              - Admin Management Script          │
-│  ${blue}x-ui start${plain}        - Start                            │
-│  ${blue}x-ui stop${plain}         - Stop                             │
-│  ${blue}x-ui restart${plain}      - Restart                          │
-│  ${blue}x-ui status${plain}       - Current Status                   │
-│  ${blue}x-ui settings${plain}     - Current Settings                 │
-│  ${blue}x-ui enable${plain}       - Enable Autostart on OS Startup   │
-│  ${blue}x-ui disable${plain}      - Disable Autostart on OS Startup  │
-│  ${blue}x-ui log${plain}          - Check logs                       │
-│  ${blue}x-ui banlog${plain}       - Check Fail2ban ban logs          │
-│  ${blue}x-ui update${plain}       - Update                           │
-│  ${blue}x-ui legacy${plain}       - Legacy version                   │
-│  ${blue}x-ui install${plain}      - Install                          │
-│  ${blue}x-ui uninstall${plain}    - Uninstall                        │
+│  ${blue}vpn-ultra${plain}              - Admin Management Script          │
+│  ${blue}vpn-ultra start${plain}        - Start                            │
+│  ${blue}vpn-ultra stop${plain}         - Stop                             │
+│  ${blue}vpn-ultra restart${plain}      - Restart                          │
+│  ${blue}vpn-ultra status${plain}       - Current Status                   │
+│  ${blue}vpn-ultra settings${plain}     - Current Settings                 │
+│  ${blue}vpn-ultra enable${plain}       - Enable Autostart on OS Startup   │
+│  ${blue}vpn-ultra disable${plain}      - Disable Autostart on OS Startup  │
+│  ${blue}vpn-ultra log${plain}          - Check logs                       │
+│  ${blue}vpn-ultra banlog${plain}       - Check Fail2ban ban logs          │
+│  ${blue}vpn-ultra update${plain}       - Update                           │
+│  ${blue}vpn-ultra legacy${plain}       - Legacy version                   │
+│  ${blue}vpn-ultra install${plain}      - Install                          │
+│  ${blue}vpn-ultra uninstall${plain}    - Uninstall                        │
 └───────────────────────────────────────────────────────┘"
 }
 

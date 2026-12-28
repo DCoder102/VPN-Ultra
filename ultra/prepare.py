@@ -49,7 +49,7 @@ edit("main.go", "func main() {", """func main() {
     }
     switch os.Args[1] {
     case "-v", "--version", "version":
-        fmt.Println("VPN Ultra worker 1.2.0")
+        fmt.Println("VPN Ultra worker 1.3.0-rc.1")
         return
     case "openvpn-auth", "openvpn-connect", "openvpn-disconnect", "openvpn-evict":
         // OpenVPN clears the environment of auth/connect/disconnect hooks.
@@ -103,3 +103,21 @@ for filename in ("openvpn", "openconnect", "sstp", "ikev2"):
     f.write_text(f.read_text(encoding="utf-8").replace('[]string{"vpn-ui"}', '[]string{"VPN Ultra"}').replace('CommonName: "vpn-ui', 'CommonName: "VPN Ultra'), encoding="utf-8", newline="\n")
 for file in (Path(__file__).parent / "_worker").rglob("*.go"):
     shutil.copyfile(file, source / file.relative_to(Path(__file__).parent / "_worker"))
+
+# Ubuntu 7.0 ABI 38+ backported the UDP tunnel socket API independently
+# of the release helper. See amnezia-vpn/amneziawg-linux-kernel-module
+# commits 70ae2481c and 0bcc6dfaf.
+socket_src = "awgsrc/src/socket.c"
+for sock in ("new4", "new6"):
+    call = f"setup_udp_tunnel_sock(net, {sock}, &cfg);"
+    edit(socket_src, call, f"""#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 1, 5) || (defined(UTS_UBUNTU_RELEASE_ABI) && LINUX_VERSION_CODE >= KERNEL_VERSION(7, 0, 0) && UTS_UBUNTU_RELEASE_ABI >= 38)
+    setup_udp_tunnel_sock(net, {sock}->sk, &cfg);
+#else
+    {call}
+#endif""")
+for arg, new_arg in (("sock->sk_socket", "sock"), ("new4", "new4->sk")):
+    edit(socket_src, f"udp_tunnel_sock_release({arg});", f"""#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 1, 5)
+    udp_tunnel_sock_release({new_arg});
+#else
+    udp_tunnel_sock_release({arg});
+#endif""")

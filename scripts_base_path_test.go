@@ -512,7 +512,7 @@ fake_curl() {
 				scriptFunction(t, "update.sh", "_write_update_status")
 			driver += strings.NewReplacer(
 				"/etc/init.d/x-ui", "$TEST_ROOT/init.d/x-ui",
-				"/usr/bin/x-ui", "$TEST_ROOT/bin/x-ui",
+				"/usr/bin/.vpn-ultra-menu", "$TEST_ROOT/bin/x-ui",
 				"/var/log/x-ui", "$TEST_ROOT/log",
 			).Replace(scriptFunction(t, "update.sh", "update_x-ui"))
 			driver += "xui_update_run_id=1\nxui_update_status_file=\"$TEST_ROOT/status.json\"\ntrap _report_update_exit EXIT\nupdate_x-ui\n"
