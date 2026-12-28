@@ -1,8 +1,19 @@
-# VPN Ultra 1.2.0
+# VPN Ultra 1.3.0
 
-- Optional sing-box 1.14.11 service with AnyTLS and NaiveProxy. Supply a valid TLS certificate and private key with vpn-ultra sing-box install.
-- Client traffic includes incremental VPN and sing-box counters. Polling is periodic. Restarts and resets between samples may lose usage.
-- The web client form offers both listeners after service setup.
-- A one-command installer verifies the release files before installation.
+Linux amd64 with systemd. Tested on Ubuntu 24.04 and 26.04 in disposable VMs. Take a database backup and copy certificates and settings before updating.
 
-Linux amd64 with systemd. Back up the database, certificate files and system configuration before upgrading. Existing separate users need manual review. Both protocols passed standalone Linux HTTPS transfer tests. Full panel integration, production accounting and PostgreSQL recovery still need evaluation. The earlier Telegram MTProto connection test timed out.
+- Fixed the AmneziaWG kernel build on Ubuntu 7.0.0-48-generic. Verified actual tunnel traffic for AmneziaWG, WireGuard, OpenVPN UDP/TCP and OpenConnect in AnyConnect mode.
+- Added sing-box controls, AnyTLS and NaiveProxy assignments, and synchronization with the panel certificate.
+- Added a VPN tab to Inbounds, grouped device profiles and removed synthetic Trojan cards from the combined subscription.
+- Preserved VPN usage on database migrations. Added conflict checks for enabled local listeners and an experimental SQLite import into an empty installation.
+- The public CLI is vpn-ultra. Existing internal service and storage names remain for upgrade compatibility.
+
+## Install
+
+```bash
+sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/DCoder102/VPN-Ultra/v1.3.0/quick-install.sh)"
+```
+
+## Limitations
+
+Accounting polls counters periodically and may miss traffic across restarts. A simultaneous IP limit across every core is not guaranteed. Only sing-box automatically follows the panel certificate in this integration. Other protocols may require separate credentials or PKI. MTProto end-to-end behavior, all protocol combinations and cross-engine PostgreSQL restore have not been verified. The import tool does not merge existing accounts or transfer remote node settings.

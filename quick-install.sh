@@ -6,11 +6,11 @@ umask 077
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 cd "$work"
-base=https://github.com/DCoder102/VPN-Ultra/releases/download/v1.2.0
+base=https://github.com/DCoder102/VPN-Ultra/releases/download/v1.3.0
 for file in install.sh x-ui-linux-amd64.tar.gz; do
   curl --proto '=https' --proto-redir '=https' -fLsS --retry 4 --connect-timeout 20 "$base/$file" -o "$file"
 done
-echo '8a46b0c5c5db5fe38dc6ecb9654d95b08cd130f4679ee6da76590b82a6844c89  x-ui-linux-amd64.tar.gz' > x-ui-linux-amd64.tar.gz.sha256
-echo '76f4feb84f26d64a9db7f8b7ce0e9ba565848d769ff992cbc88a5b043b4c35f7  install.sh' | sha256sum -c -
+echo 'b463ea5e5cb74fb7f6be9996371157e6ce7e95c07c7250cd4a1e18d2ed5bcf93  x-ui-linux-amd64.tar.gz' > x-ui-linux-amd64.tar.gz.sha256
+echo 'dd978e23ea004296f2045ca4e9b0086cf2de3138915b3433f0090b85a84b09c0  install.sh' | sha256sum -c -
 sha256sum -c x-ui-linux-amd64.tar.gz.sha256
 bash install.sh
