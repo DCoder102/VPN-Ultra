@@ -88,3 +88,27 @@
   margin-inline-end: 0;
   white-space: normal;
 }
+
+.vu-service-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+}
+.vu-service-grid .vu-service {
+  border: 1px solid var(--vu-edge);
+  background: var(--bg-page);
+  border-radius: 16px;
+  padding: 18px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  align-content: space-between;
+}
+.vu-service[data-active='true'] {
+  border-color: var(--vu-accent);
+  background: color-mix(in srgb, var(--vu-soft) 46%, var(--bg-card));
+}
+.vu-service > .ant-flex:last-child:not(:first-child) {
+  width: 100%;
+  padding-block-start: 12px;
+  border-top: 1px solid var(--vu-edge);
+}

@@ -256,7 +256,22 @@ export default function IndexPage() {
                     </div>
                   )}
 
-                  <hr className="ov-rule" />
+                  <div className="ov-mid">
+                    <ThroughputCard
+                      status={status}
+                      up={history.series.netUp}
+                      down={history.series.netDown}
+                      labels={history.labels}
+                      isMobile={isMobile}
+                    />
+                    <ConnectionsCard
+                      status={status}
+                      tcp={history.series.tcpCount}
+                      udp={history.series.udpCount}
+                      labels={history.labels}
+                      isMobile={isMobile}
+                    />
+                  </div>
 
                   <div className="ov-vitals">
                     <VitalTile
@@ -335,23 +350,6 @@ export default function IndexPage() {
                         `${mean(history.series.diskUsage).toFixed(1)}%`,
                       )}
                       data={history.series.diskUsage}
-                      isMobile={isMobile}
-                    />
-                  </div>
-
-                  <div className="ov-mid">
-                    <ThroughputCard
-                      status={status}
-                      up={history.series.netUp}
-                      down={history.series.netDown}
-                      labels={history.labels}
-                      isMobile={isMobile}
-                    />
-                    <ConnectionsCard
-                      status={status}
-                      tcp={history.series.tcpCount}
-                      udp={history.series.udpCount}
-                      labels={history.labels}
                       isMobile={isMobile}
                     />
                   </div>

@@ -1,3 +1,4 @@
+import { UltraMark } from '@/layouts/UltraMark';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentType, CSSProperties } from 'react';
 import { useLocation, useNavigate } from 'react-router';
@@ -367,7 +368,10 @@ export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
       >
         <div className="sider-brand">
           <div className="brand-block">
-            <span className="brand-text">{railCollapsed ? 'VU' : 'VPN Ultra'}</span>
+            <span className="brand-text">
+              <UltraMark />
+              {!railCollapsed && 'VPN Ultra'}
+            </span>
           </div>
           {!railCollapsed && (
             <div className="brand-actions">
@@ -459,7 +463,10 @@ export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
       >
         <div className="drawer-header">
           <div className="brand-block">
-            <span className="drawer-brand">VPN Ultra</span>
+            <span className="drawer-brand">
+              <UltraMark />
+              VPN Ultra
+            </span>
           </div>
           <div className="drawer-header-actions">
             <ThemeCycleButton

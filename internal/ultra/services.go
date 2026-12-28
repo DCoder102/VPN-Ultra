@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -150,10 +152,63 @@ func missingConfig(row serviceCore) string {
 	return ""
 }
 
+var controlHost = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9.-]{0,251}[a-zA-Z0-9]$`)
+
+func setupArgs(id, host string, port int) ([]string, error) {
+	if port < 1024 || port > 65535 {
+		return nil, errors.New("use a port between 1024 and 65535")
+	}
+	switch id {
+	case "headscale":
+		if !controlHost.MatchString(host) || strings.Contains(host, "..") {
+			return nil, errors.New("provide a valid HTTPS hostname")
+		}
+	case "softether", "nebula":
+		host = ""
+	default:
+		return nil, errors.New("unknown setup target")
+	}
+	args := []string{"--quiet", "--wait", "--collect", "--unit=vpn-ultra-setup-" + id, "--property=PrivateNetwork=yes", "--property=RuntimeMaxSec=55", "--", "/usr/bin/python3", "-I", "/usr/local/x-ui/service-setup.py", id, strconv.Itoa(port)}
+	if host != "" {
+		args = append(args, host)
+	}
+	return args, nil
+}
+
+func setupService(ctx context.Context, id, host string, port int) error {
+	args, err := setupArgs(id, host, port)
+	if err != nil {
+		return err
+	}
+	if !installMu.TryLock() {
+		return errors.New("package operation in progress")
+	}
+	defer installMu.Unlock()
+	for _, row := range serviceCatalog() {
+		if row.ID != id {
+			continue
+		}
+		if row.Unit != "vpn-ultra-"+id+".service" || serviceStatus(ctx, row, systemUnit).State != "inactive" || missingConfig(row) == "" {
+			return errors.New("only an unconfigured inactive dedicated service can be initialized")
+		}
+		if err = checkListener(ctx, port, 0, false); err != nil {
+			return err
+		}
+		if exec.CommandContext(ctx, "systemd-run", args...).Run() != nil {
+			return errors.New("setup failed; check journalctl -u vpn-ultra-setup-" + id)
+		}
+		return nil
+	}
+	return errors.New("service unavailable")
+}
+
 func serviceAction(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	timeout := 20 * time.Second
 	install := c.Request.Method == http.MethodPost && c.PostForm("action") == "install"
+	if c.Request.Method == http.MethodPost && c.PostForm("action") == "setup" {
+		timeout = 65 * time.Second
+	}
 	if install {
 		timeout = 250 * time.Second
 	}
@@ -168,7 +223,10 @@ func serviceAction(c *gin.Context) {
 			defer coreMu.Unlock()
 		}
 		var err error
-		if install || c.PostForm("action") == "remove" {
+		if c.PostForm("action") == "setup" {
+			port, _ := strconv.Atoi(c.PostForm("port"))
+			err = setupService(ctx, c.PostForm("id"), c.PostForm("host"), port)
+		} else if install || c.PostForm("action") == "remove" {
 			err = provisionCore(ctx, c.PostForm("id"), c.PostForm("action"))
 		} else {
 			action := c.PostForm("action")

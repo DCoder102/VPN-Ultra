@@ -341,3 +341,49 @@
 .submit-row {
   margin-bottom: 0;
 }
+
+.login-wrapper .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.vu-network {
+  display: none;
+}
+@media (min-width: 900px) {
+  .login-wrapper:has(.login-card) {
+    gap: 0;
+    padding: 72px 32px;
+  }
+  .login-wrapper:has(.login-card) .vu-network {
+    display: grid;
+    place-items: center;
+    position: relative;
+    isolation: isolate;
+    width: min(44vw, 500px);
+    min-height: 480px;
+    align-self: center;
+    height: min(72vh, 620px);
+    color: #47ded1;
+    background: radial-gradient(ellipse at 60% 40%, #114756, #07172b 72%);
+    border-radius: 32px;
+    overflow: hidden;
+    margin-inline-end: -24px;
+  }
+  .vu-network svg {
+    grid-area: 1/1;
+  }
+  .vu-network svg:first-child {
+    width: 100%;
+  }
+  .vu-network .ultra-mark {
+    width: 76px;
+    height: 84px;
+    filter: drop-shadow(0 10px 24px #061828);
+  }
+  .login-wrapper .login-card {
+    max-width: 440px;
+    padding: 48px;
+    box-shadow: 0 24px 80px #06182824;
+  }
+}

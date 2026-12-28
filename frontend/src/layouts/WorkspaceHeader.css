@@ -186,3 +186,96 @@ body .login-app .login-content {
     padding-inline-start: 10px;
   }
 }
+
+body :is(.drawer-brand, .ant-sidebar .brand-text) {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.ultra-mark {
+  flex: none;
+}
+body .content-area .ov-wide-card:first-child {
+  background: linear-gradient(
+    130deg,
+    color-mix(in srgb, var(--vu-accent) 9%, var(--bg-card)),
+    var(--bg-card) 75%
+  );
+  border-color: color-mix(in srgb, var(--vu-accent) 24%, var(--vu-edge));
+}
+body .ov-vitals .ov-tile-icon {
+  background: var(--vu-soft);
+  color: var(--vu-accent);
+  padding: 6px;
+  border-radius: 10px;
+  display: inline-flex;
+  box-sizing: content-box;
+}
+body .clients-page .summary-card.ant-card {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body .clients-page .summary-card .ant-card-body {
+  padding: 4px 8px;
+}
+body .summary-card .summary-stat {
+  border-radius: 16px;
+  border: 1px solid var(--vu-edge);
+  padding: 14px;
+  background: var(--bg-card);
+  margin: 0;
+  height: 100%;
+  font-variant-numeric: tabular-nums;
+}
+body .summary-card .summary-stat:is(:hover, .selected, :focus-visible) {
+  background: var(--vu-soft);
+  border-color: var(--vu-accent);
+}
+body .summary-card .summary-stat.selected {
+  box-shadow: inset 0 -3px var(--vu-accent);
+}
+body .content-area .ant-table-wrapper .ant-table-tbody > tr:hover > td {
+  background: color-mix(in srgb, var(--bg-card), var(--vu-accent) 5%);
+}
+body .content-area .ant-tabs .ant-tabs-ink-bar {
+  background: var(--vu-accent);
+  border-radius: 4px;
+}
+body .content-area :is(.ant-btn, .ant-input-affix-wrapper, .ant-select-selector) {
+  border-radius: 10px;
+}
+body .content-area :is(a, button, [role='button']):focus-visible {
+  outline: 2px solid var(--vu-accent);
+  outline-offset: 2px;
+}
+@media (max-width: 768px) {
+  body .content-area:has(.vu-heading) {
+    padding-bottom: calc(94px + env(safe-area-inset-bottom));
+  }
+  .vu-heading nav {
+    position: fixed;
+    inset-inline: 12px;
+    width: auto;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    z-index: 90;
+    box-shadow: 0 6px 26px #07172533;
+    flex-wrap: nowrap;
+  }
+  .vu-heading nav :is(a, button) {
+    flex: 1;
+    min-height: 48px;
+  }
+  .vu-heading nav .anticon {
+    font-size: 19px;
+  }
+  body .summary-card .summary-stat {
+    padding: 10px;
+  }
+}
+.vu-heading-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}

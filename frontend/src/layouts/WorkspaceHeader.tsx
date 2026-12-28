@@ -16,14 +16,17 @@ const shortcuts = [
   ['inbounds', 'inbounds', ImportOutlined],
   ['clients', 'clients', TeamOutlined],
 ] as const;
-export function WorkspaceHeader({ page }: { page: string }) {
+export function WorkspaceHeader({ page, action }: { page: string; action?: React.ReactNode }) {
   const { t } = useTranslation();
   const { open } = useCommandPalette();
   return (
     <header className="vu-heading">
       <div className="vu-title">
         <span dir="ltr">VPN ULTRA</span>
-        <h1>{t('menu.' + page)}</h1>
+        <div className="vu-heading-row">
+          <h1>{t('menu.' + page)}</h1>
+          {action}
+        </div>
       </div>
       <nav aria-label={t('commandPalette.navigation')}>
         {shortcuts.map(([key, path, Icon]) => (

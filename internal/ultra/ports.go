@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
@@ -35,6 +36,14 @@ func ReservedPort(ctx context.Context, port int, ignoreID int, ignoreBox bool) (
 	}
 	if !ignoreBox && (boxReady() || nativeReady("mieru") || nativeReady("trusttunnel")) && boxPort(port) {
 		return "VPN Ultra", nil
+	}
+	for _, id := range []string{"headscale", "nebula", "softether"} {
+		if _, err := os.Stat("/etc/systemd/system/vpn-ultra-" + id + ".service"); err != nil {
+			continue
+		}
+		if data, err := os.ReadFile("/etc/vpn-ultra/" + id + "/listener.port"); err == nil && strings.TrimSpace(string(data)) == strconv.Itoa(port) {
+			return id, nil
+		}
 	}
 	const path = "/run/vpn-ultra/vpn-ui.db"
 	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {

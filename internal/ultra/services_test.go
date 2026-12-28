@@ -44,3 +44,20 @@ func TestProvisionRejectsUnknown(t *testing.T) {
 		}
 	}
 }
+
+func TestSetupArguments(t *testing.T) {
+	for _, tc := range []struct {
+		id, host string
+		port     int
+		valid    bool
+	}{
+		{"headscale", "vpn.example.org", 8989, true}, {"headscale", "--help", 2345, false}, {"softether", "", 1194, true}, {"nebula", "", 4242, true}, {"nebula", "", 0, false}, {"other", "", 2354, false}} {
+		args, err := setupArgs(tc.id, tc.host, tc.port)
+		if (err == nil) != tc.valid {
+			t.Fatal(tc)
+		}
+		if tc.valid && args[4] != "--property=PrivateNetwork=yes" {
+			t.Fatal("setup must run isolated")
+		}
+	}
+}

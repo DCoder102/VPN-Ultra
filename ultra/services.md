@@ -37,3 +37,13 @@ Nebula requires an independently provisioned CA certificate, host certificate, p
 For these three services, make the config and required keys readable by the corresponding dedicated service group (vu-nebula, vu-headscale or vu-softether) without granting public access. Their accounts and usage remain independent. Check their ports separately. Panel database backup does not include separate service state, keys or configuration.
 
 Stop a dedicated core and remove its managed inbounds before uninstalling. Removal preserves its service account, configuration and state. For diagnostics, inspect the specific unit with journalctl on the host. Keep logs and profiles private.
+
+## Prepare a service in the panel
+
+Install the dedicated service first. With the service stopped and its configuration absent, choose Prepare configuration and a port from 1024 through 65535. Review the generated files before starting the service separately.
+
+- Headscale listens on loopback. Configure an HTTPS reverse proxy for the public hostname. Review UDP 3478 for STUN.
+- Nebula requires ca.crt, host.crt and host.key in /etc/vpn-ultra/nebula. Keep the CA signing key offline.
+- SoftEther stores the generated administrator password in /etc/vpn-ultra/softether/admin-password. Keep it private and configure the hub and accounts before exposing any listener.
+
+These services use separate identities. Panel quotas and IP limits do not cover their clients.

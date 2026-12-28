@@ -26,7 +26,7 @@ with tarfile.open(base) as src, tarfile.open(archive, 'w:gz', compresslevel=5) a
         if name.startswith('x-ui/bin/') and m.isfile() and '..' not in name.split('/'):
             dest.addfile(m, src.extractfile(m))
     for filename, path in [('VERSION',root/'internal/config/version'), ('x-ui',panel), ('ultra-worker',worker), ('vpn-ultra.service',root/'ultra/vpn-ultra.service'),
-                           ('vpn-ultra',root/'ultra/vpn-ultra'), ('sing-box.sh',root/'ultra/sing-box.sh'), ('service-install.sh',root/'ultra/service-install.sh'), ('LICENSE',root/'LICENSE'), ('NOTICE.md',root/'NOTICE.md'), ('x-ui.sh',root/'x-ui.sh'), ('x-ui.rc',root/'x-ui.rc')] + extra:
+                           ('vpn-ultra',root/'ultra/vpn-ultra'), ('sing-box.sh',root/'ultra/sing-box.sh'), ('service-install.sh',root/'ultra/service-install.sh'), ('service-setup.py',root/'ultra/service-setup.py'), ('LICENSE',root/'LICENSE'), ('NOTICE.md',root/'NOTICE.md'), ('x-ui.sh',root/'x-ui.sh'), ('x-ui.rc',root/'x-ui.rc')] + extra:
         if not path.stat().st_size:
             sys.exit('Empty file ' + str(path))
         data = path.read_bytes()

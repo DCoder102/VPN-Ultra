@@ -22,7 +22,7 @@ import {
   Tag,
   Typography,
 } from 'antd';
-import { PlusOutlined, ReloadOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
+import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { HttpUtil } from '@/utils';
 import { withBasePath } from '@/api/http-init';
 import AppSidebar from '@/layouts/AppSidebar';
@@ -686,25 +686,23 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
       )}
     </Flex>
   );
+  const refreshButton = (
+    <Button
+      icon={<ReloadOutlined aria-hidden />}
+      loading={busy}
+      onClick={() => {
+        setBusy(true);
+        void refresh();
+      }}
+    >
+      {tr('Refresh', 'به‌روزرسانی')}
+    </Button>
+  );
   const content = (
     <>
       {holder}
       <Flex vertical gap={16}>
-        <Flex align="center" justify="space-between" wrap gap={12}>
-          <Typography.Title level={3} style={{ margin: 0 }}>
-            <SafetyCertificateOutlined aria-hidden /> {t('menu.vpn')}
-          </Typography.Title>
-          <Button
-            icon={<ReloadOutlined aria-hidden />}
-            loading={busy}
-            onClick={() => {
-              setBusy(true);
-              void refresh();
-            }}
-          >
-            {tr('Refresh', 'به‌روزرسانی')}
-          </Button>
-        </Flex>
+        {embedded && <Flex justify="end">{refreshButton}</Flex>}
         {error && <Alert type="error" showIcon title={error} />}
         {data && (
           <Space wrap>
@@ -762,9 +760,10 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
         )}
         {!data && coreCards}
         {!data && editor}
-        {data && (
+        {data && embedded && inbounds}
+        {data && !embedded && (
           <Tabs
-            defaultActiveKey={embedded ? 'in' : 'cores'}
+            defaultActiveKey="cores"
             items={[
               { key: 'cores', label: tr('Cores', 'هسته‌ها'), children: coreCards },
               {
@@ -798,7 +797,16 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
       </Modal>
     </>
   );
-  if (embedded) return <div className="vpn-page">{content}</div>;
+  if (embedded)
+    return (
+      <div
+        className={['vpn-page', isDark && 'is-dark', isUltra && 'is-ultra']
+          .filter(Boolean)
+          .join(' ')}
+      >
+        {content}
+      </div>
+    );
   return (
     <ConfigProvider theme={antdThemeConfig}>
       <Layout
@@ -807,7 +815,7 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
         <AppSidebar />
         <Layout className="content-shell">
           <Layout.Content className="content-area">
-            <WorkspaceHeader page="vpn" />
+            <WorkspaceHeader page="vpn" action={refreshButton} />
             {content}
           </Layout.Content>
         </Layout>
