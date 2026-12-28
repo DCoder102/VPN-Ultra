@@ -1,0 +1,188 @@
+body
+  :is(
+    .index-page,
+    .clients-page,
+    .inbounds-page,
+    .xray-page,
+    .settings-page,
+    .nodes-page,
+    .groups-page,
+    .hosts-page,
+    .vpn-page,
+    .api-docs-page,
+    .login-app
+  ) {
+  --vu-accent: #076f70;
+  --vu-soft: #dbf3ee;
+  --bg-page: #eff4f7;
+  --bg-card: #fff;
+  --vu-edge: #dbe5ea;
+  --vu-ink: #13263c;
+  background: var(--bg-page);
+  color: var(--vu-ink);
+  &.is-dark {
+    --bg-page: #0b1321;
+    --bg-card: #121f31;
+    --vu-edge: #24374c;
+    --vu-soft: #123938;
+    --vu-accent: #6de3cf;
+    --vu-ink: #ecf4ff;
+  }
+  &.is-dark.is-ultra {
+    --bg-page: #000;
+    --bg-card: #0c1015;
+    --vu-edge: #232932;
+  }
+}
+.vu-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-block: 0 22px;
+  color: var(--vu-ink);
+}
+.vu-title {
+  border-inline-start: 4px solid var(--vu-accent);
+  padding-inline-start: 14px;
+}
+.vu-title > span {
+  display: block;
+  color: var(--vu-accent);
+  font: 700 10px/1.5 system-ui;
+  letter-spacing: 0.18em;
+  text-align: inherit;
+}
+.vu-title h1 {
+  font-size: clamp(21px, 2vw, 29px);
+  font-weight: 680;
+  line-height: 1.35;
+  margin: 2px 0 0;
+  color: inherit;
+}
+.vu-heading nav {
+  display: flex;
+  padding: 5px;
+  border: 1px solid var(--vu-edge);
+  border-radius: 16px;
+  gap: 3px;
+  background: var(--bg-card);
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.vu-heading nav :is(a, button) {
+  border: 0;
+  cursor: pointer;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  min-width: 38px;
+  padding-inline: 12px;
+  border-radius: 11px;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+}
+.vu-heading nav :is(a[aria-current], a:hover, button:hover) {
+  background: var(--vu-soft);
+  color: var(--vu-accent);
+}
+.vu-heading nav :focus-visible {
+  outline: 2px solid var(--vu-accent);
+}
+body .ant-sidebar .sider-brand {
+  height: 74px;
+  padding-inline: 16px;
+}
+body .ant-sidebar .brand-text,
+body .drawer-brand {
+  color: var(--vu-accent);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+body .ant-sidebar .sider-nav .ant-menu-item-selected {
+  background: var(--vu-soft);
+  color: var(--vu-accent);
+  box-shadow: inset 0 -2px var(--vu-accent);
+}
+body .ant-sidebar .sider-footer {
+  border-top: 1px solid var(--vu-edge);
+}
+body .content-area .ant-card:not(.ant-card-small),
+body .content-area .ov-tile {
+  border-radius: 18px;
+  border: 1px solid var(--vu-edge);
+  box-shadow: 0 4px 14px #06192a06;
+}
+body .content-area .ant-table-wrapper .ant-table-thead > tr > th {
+  background: color-mix(in srgb, var(--bg-card), var(--vu-accent) 6%);
+  font-weight: 620;
+}
+body .content-area .ant-table-wrapper .ant-table-tbody > tr > td {
+  border-color: var(--vu-edge);
+}
+body .content-area .ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--vu-accent);
+}
+body .index-page .ov-bar {
+  padding: 12px 16px;
+  border: 1px solid var(--vu-edge);
+  border-radius: 16px;
+  background: var(--bg-card);
+}
+body .index-page .ov-tile-number {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+}
+body .index-page .ov-tile-icon {
+  color: var(--vu-accent);
+}
+body .index-page .ov-rule {
+  display: none;
+}
+body .login-app .login-card {
+  border: 1px solid var(--vu-edge);
+  border-radius: 26px;
+  background: var(--bg-card);
+  box-shadow: 0 24px 80px #04122620;
+}
+body .login-app .brand-name {
+  color: var(--vu-accent);
+  font-weight: 800;
+}
+body .login-app .login-content {
+  background:
+    radial-gradient(
+      ellipse at 18% 0%,
+      color-mix(in srgb, var(--vu-accent) 17%, transparent),
+      transparent 58%
+    ),
+    var(--bg-page);
+}
+@media (max-width: 1050px) {
+  .vu-heading nav a > span:not(.anticon) {
+    display: none;
+  }
+}
+@media (max-width: 768px) {
+  .vu-heading {
+    gap: 12px;
+    margin: 12px 6px 16px;
+  }
+  .vu-heading nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .vu-heading nav :is(a, button) {
+    min-height: 42px;
+    padding-inline: 8px;
+  }
+  .vu-title {
+    padding-inline-start: 10px;
+  }
+}

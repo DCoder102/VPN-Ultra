@@ -1,3 +1,4 @@
+import { WorkspaceHeader } from '@/layouts/WorkspaceHeader';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
@@ -217,6 +218,7 @@ export default function SettingsPage() {
 
         <Layout className="content-shell">
           <Layout.Content id="content-layout" className="content-area">
+            <WorkspaceHeader page="settings" />
             <Spin
               aria-live="off"
               spinning={spinning || !fetched}

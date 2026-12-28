@@ -1,4 +1,5 @@
-import { withBasePath } from '@/api/http-init';
+import { WorkspaceHeader } from '@/layouts/WorkspaceHeader';
+
 import { lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, ConfigProvider, Layout, Modal, Result, Spin, message } from 'antd';
@@ -203,6 +204,7 @@ export default function IndexPage() {
 
         <Layout className="content-shell">
           <Layout.Content className="content-area">
+            <WorkspaceHeader page="dashboard" />
             <Spin
               aria-live="off"
               spinning={loading || !fetched}
@@ -225,16 +227,6 @@ export default function IndexPage() {
                 />
               ) : (
                 <div className="ov-page">
-                  <div className="ultra-dashboard-title">
-                    <span className="ultra-insignia" aria-hidden>
-                      VU
-                    </span>
-                    <strong>VPN Ultra</strong>
-                    <span>
-                      <a href={withBasePath('/panel/inbounds')}>{t('menu.inbounds')}</a> ·{' '}
-                      <a href={withBasePath('/panel/clients')}>{t('menu.clients')}</a>
-                    </span>
-                  </div>
                   <OverviewActionBar
                     status={status}
                     isMobile={isMobile}

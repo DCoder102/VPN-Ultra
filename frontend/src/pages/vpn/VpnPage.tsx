@@ -1,3 +1,4 @@
+import { WorkspaceHeader } from '@/layouts/WorkspaceHeader';
 import { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -792,7 +793,10 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
       >
         <AppSidebar />
         <Layout className="content-shell">
-          <Layout.Content className="content-area">{content}</Layout.Content>
+          <Layout.Content className="content-area">
+            <WorkspaceHeader page="vpn" />
+            {content}
+          </Layout.Content>
         </Layout>
       </Layout>
     </ConfigProvider>

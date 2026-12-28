@@ -1,3 +1,4 @@
+import { WorkspaceHeader } from '@/layouts/WorkspaceHeader';
 import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
@@ -1524,6 +1525,7 @@ export default function ClientsPage() {
 
         <Layout className="content-shell">
           <Layout.Content id="content-layout" className="content-area">
+            <WorkspaceHeader page="clients" />
             <Spin
               aria-live="off"
               spinning={!fetched || !hostsFetched}

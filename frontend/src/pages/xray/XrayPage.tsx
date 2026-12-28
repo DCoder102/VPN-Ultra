@@ -1,3 +1,4 @@
+import { WorkspaceHeader } from '@/layouts/WorkspaceHeader';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
@@ -322,6 +323,15 @@ export default function XrayPage() {
 
         <Layout className="content-shell">
           <Layout.Content id="content-layout" className="content-area">
+            <WorkspaceHeader
+              page={
+                location.pathname === '/outbound'
+                  ? 'outbounds'
+                  : location.pathname === '/routing'
+                    ? 'routing'
+                    : 'xray'
+              }
+            />
             <Spin
               aria-live="off"
               spinning={spinning || !fetched}

@@ -1,3 +1,4 @@
+import { WorkspaceHeader } from '@/layouts/WorkspaceHeader';
 import VpnPage from '../vpn/VpnPage';
 import { Segmented } from 'antd';
 import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -798,6 +799,7 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
 
         <Layout className="content-shell">
           <Layout.Content id="content-layout" className="content-area">
+            <WorkspaceHeader page="inbounds" />
             <Segmented
               style={{ marginBottom: 16 }}
               value={engine}
