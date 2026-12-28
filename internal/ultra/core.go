@@ -55,7 +55,7 @@ func coreAction(c *gin.Context, op string) {
 		ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
 		defer cancel()
 		running := exec.CommandContext(ctx, "systemctl", "is-active", "--quiet", "vpn-ultra-sing-box.service").Run() == nil
-		c.JSON(http.StatusOK, gin.H{"success": true, "obj": gin.H{"installed": err == nil, "enabled": boxReady(), "running": running, "certificate": ok, "bundled": bundleErr == nil}})
+		c.JSON(http.StatusOK, gin.H{"success": true, "obj": gin.H{"mieru": nativeReady("mieru"), "trusttunnel": nativeReady("trusttunnel"), "installed": err == nil, "enabled": boxReady(), "running": running, "certificate": ok, "bundled": bundleErr == nil}})
 		return
 	}
 	action := strings.TrimPrefix(op, "/sing-box/")
@@ -88,7 +88,7 @@ func coreAction(c *gin.Context, op string) {
 		}
 		ports := []int{19867}
 		for _, row := range reg.Rows {
-			if row.Enable {
+			if row.Enable && nativeID(row.Protocol) == "" {
 				ports = append(ports, row.Port)
 			}
 		}

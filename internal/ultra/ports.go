@@ -13,7 +13,7 @@ import (
 )
 
 func boxPort(port int) bool {
-	if port == 19867 {
+	if port == 19867 && boxReady() {
 		return true
 	}
 	reg, err := readBoxRegistry()
@@ -21,7 +21,7 @@ func boxPort(port int) bool {
 		return true
 	}
 	for _, row := range reg.Rows {
-		if row.Enable && row.Port == port {
+		if row.Enable && row.Port == port && listenerReady(row.Protocol) {
 			return true
 		}
 	}
@@ -33,8 +33,8 @@ func ReservedPort(ctx context.Context, port int, ignoreID int, ignoreBox bool) (
 	if port <= 0 {
 		return "", nil
 	}
-	if !ignoreBox && boxReady() && boxPort(port) {
-		return "sing-box", nil
+	if !ignoreBox && (boxReady() || nativeReady("mieru") || nativeReady("trusttunnel")) && boxPort(port) {
+		return "VPN Ultra", nil
 	}
 	const path = "/run/vpn-ultra/vpn-ui.db"
 	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {

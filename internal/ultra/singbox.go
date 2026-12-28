@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 )
@@ -21,6 +23,18 @@ const (
 	boxDir  = "/etc/vpn-ultra/sing-box/"
 )
 
+func tuicID(login string) string {
+	if login == "" {
+		return ""
+	}
+	return uuid.NewSHA1(uuid.NameSpaceURL, []byte("vpn-ultra:tuic:"+login)).String()
+}
+func publicAccess(p model.VPNAccess) any {
+	return struct {
+		model.VPNAccess
+		TUICID string `json:"tuicId"`
+	}{p, tuicID(p.Login)}
+}
 func boxReady() bool    { _, err := os.Stat(boxDir + "enabled"); return err == nil }
 func boxID(id int) bool { return id >= firstBoxID && id <= naiveID }
 func boxConfig(ps []model.VPNAccess, rows []boxListener) []byte {
@@ -32,17 +46,20 @@ func boxConfig(ps []model.VPNAccess, rows []boxListener) []byte {
 		}
 	}
 	for _, row := range rows {
-		if !row.Enable {
+		if !row.Enable || nativeID(row.Protocol) != "" {
 			continue
 		}
 		id, port := row.ID, row.Port
-		kind := map[string]string{"AnyTLS": "anytls", "NaiveProxy": "naive", "Trojan": "trojan", "Hysteria2": "hysteria2"}[row.Protocol]
+		kind := map[string]string{"AnyTLS": "anytls", "NaiveProxy": "naive", "Trojan": "trojan", "Hysteria2": "hysteria2", "TUIC": "tuic"}[row.Protocol]
 		var auth []any
 		for _, p := range ps {
 			if !slices.Contains(p.Inbounds, id) {
 				continue
 			}
 			u := map[string]string{"password": p.Password}
+			if kind == "tuic" {
+				u["uuid"] = tuicID(p.Login)
+			}
 			if kind != "naive" {
 				u["name"] = p.Login
 			} else {
@@ -68,7 +85,7 @@ func syncBox(ps []model.VPNAccess) {
 		return
 	}
 	defer coreMu.Unlock()
-	if !boxReady() {
+	if !boxReady() && !nativeReady("mieru") && !nativeReady("trusttunnel") {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
@@ -76,6 +93,10 @@ func syncBox(ps []model.VPNAccess) {
 	reg, err := readBoxRegistry()
 	if err != nil {
 		logger.Warning("Cannot load sing-box listeners")
+		return
+	}
+	syncNative(ps, reg.Rows)
+	if !boxReady() {
 		return
 	}
 	data := boxConfig(ps, reg.Rows)
@@ -117,12 +138,10 @@ func checkBox(ids []int) error {
 		return err
 	}
 	for _, id := range ids {
-		if boxID(id) && !slices.ContainsFunc(reg.Rows, func(row boxListener) bool { return row.ID == id }) {
-			return errors.New("unknown sing-box inbound")
+		if boxID(id) && !slices.ContainsFunc(reg.Rows, func(row boxListener) bool { return row.ID == id && listenerReady(row.Protocol) }) {
+			return errors.New("unknown or unavailable inbound")
 		}
 	}
-	if !boxReady() {
-		return errors.New("install and enable sing-box first")
-	}
+
 	return nil
 }

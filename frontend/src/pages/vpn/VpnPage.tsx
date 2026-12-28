@@ -1,3 +1,4 @@
+import ServiceCores from './ServiceCores';
 import { WorkspaceHeader } from '@/layouts/WorkspaceHeader';
 import { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -201,6 +202,8 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
     enabled: boolean;
     running: boolean;
     bundled: boolean;
+    mieru: boolean;
+    trusttunnel: boolean;
     certificate: boolean;
   }>();
   type Listener = { enable: boolean; id: number; protocol: string; port: number; remark: string };
@@ -269,7 +272,7 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
           }
         >
           <Flex vertical gap={12}>
-            <Typography.Text>AnyTLS · NaiveProxy · Trojan · Hysteria2</Typography.Text>
+            <Typography.Text>AnyTLS · NaiveProxy · Trojan · Hysteria2 / TUIC</Typography.Text>
             {!box.certificate && (
               <Alert
                 type="warning"
@@ -449,6 +452,7 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
             );
           })}
       </div>
+      <ServiceCores />
     </Flex>
   );
   async function saveBox(id?: number, action = 'delete') {
@@ -469,16 +473,22 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
       setPending(false);
     }
   }
-  const editor = box?.enabled && (
-    <Card title="sing-box">
+  const availableProtocols = [
+    ...(box?.enabled ? ['AnyTLS', 'NaiveProxy', 'Trojan', 'Hysteria2', 'TUIC'] : []),
+    ...(box?.mieru ? ['Mieru'] : []),
+    ...(box?.trusttunnel ? ['TrustTunnel'] : []),
+  ];
+  const editor = availableProtocols.length > 0 && (
+    <Card title={tr('Managed inbounds', 'ورودی‌های مدیریت‌شده')}>
       <Flex vertical gap={12}>
         <Flex wrap gap={8}>
           <Select
             aria-label="Protocol"
-            value={protocol}
+            value={availableProtocols.includes(protocol) ? protocol : undefined}
+            placeholder={tr('Protocol', 'پروتکل')}
             onChange={setProtocol}
             style={{ width: 155 }}
-            options={['AnyTLS', 'NaiveProxy', 'Trojan', 'Hysteria2'].map((value) => ({
+            options={availableProtocols.map((value) => ({
               value,
               label: value,
             }))}
@@ -503,14 +513,17 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
           <Button
             type="primary"
             icon={<PlusOutlined aria-hidden="true" />}
-            disabled={pending || !port}
+            disabled={pending || !port || !availableProtocols.includes(protocol)}
             onClick={() => void saveBox()}
           >
             {tr('Add inbound', 'افزودن ورودی')}
           </Button>
         </Flex>
         <Typography.Text type="secondary">
-          {tr('Assign a client to start listening.', 'برای فعال شدن ورودی یک کاربر اختصاص دهید.')}
+          {tr(
+            'Assign a client first. Start Mieru or TrustTunnel from Cores after configuration sync.',
+            'ابتدا کاربر اختصاص دهید. پس از همگام‌سازی، Mieru یا TrustTunnel را از بخش هسته‌ها اجرا کنید.',
+          )}
         </Typography.Text>
         {listeners.map((row) => (
           <Flex key={row.id} justify="space-between" align="center" gap={8}>

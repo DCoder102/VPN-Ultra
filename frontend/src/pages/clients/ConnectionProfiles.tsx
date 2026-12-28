@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Alert, Button, Flex, Modal, QRCode, Select, Space, Typography } from 'antd';
+import { nativeProfile } from './nativeProfile';
 import { withBasePath } from '@/api/http-init';
 import { HttpUtil } from '@/utils';
 
 type Listener = { enable?: boolean; id: number; remark: string; protocol: string; port: number };
-type Credential = { login: string; password: string };
+type Credential = { tuicId?: string; login: string; password: string };
 
 export function ConnectionProfiles({
   rows,
@@ -37,6 +38,34 @@ export function ConnectionProfiles({
     const endpoint = host + (row.port ? ':' + row.port : '');
     const credentials =
       encodeURIComponent(profile.login) + ':' + encodeURIComponent(profile.password);
+    const native = nativeProfile(protocol, host, row.port, profile);
+    if (native) {
+      const alt =
+        protocol === 'TrustTunnel'
+          ? nativeProfile(protocol, host, row.port, profile, 'http3')
+          : null;
+      setDetail({ name, files: alt ? [native, alt] : [native] });
+      return;
+    }
+    if (protocol === 'TUIC') {
+      if (!profile.tuicId) {
+        setDetail({ name, files: [] });
+        return;
+      }
+      const uri =
+        'tuic://' +
+        profile.tuicId +
+        ':' +
+        encodeURIComponent(profile.password) +
+        '@' +
+        endpoint +
+        '?alpn=h3&sni=' +
+        encodeURIComponent(host) +
+        '#' +
+        encodeURIComponent(row.remark);
+      setDetail({ name, files: [uri] });
+      return;
+    }
     const value = ['AnyTLS', 'Trojan', 'Hysteria2'].includes(protocol)
       ? protocol.toLowerCase() +
         '://' +
@@ -101,11 +130,13 @@ export function ConnectionProfiles({
         {detail && detail.files.length > 1 && (
           <Select
             style={{ width: '100%' }}
-            aria-label={fa ? 'دستگاه' : 'Device'}
+            aria-label={detail.name.startsWith('TrustTunnel-') ? 'HTTP' : fa ? 'دستگاه' : 'Device'}
             value={device}
             options={detail.files.map((_, i) => ({
               value: i,
-              label: (fa ? 'دستگاه ' : 'Device ') + (i + 1),
+              label: detail.name.startsWith('TrustTunnel-')
+                ? ['HTTP/2 · TCP', 'HTTP/3 · UDP'][i]
+                : (fa ? 'دستگاه ' : 'Device ') + (i + 1),
             }))}
             onChange={setDevice}
           />
@@ -123,7 +154,16 @@ export function ConnectionProfiles({
                 </Typography.Paragraph>
                 <Button
                   download={
-                    detail.name + '-' + (i + 1) + (/^\[Interface\]/.test(value) ? '.conf' : '.txt')
+                    detail.name +
+                    '-' +
+                    (i + 1) +
+                    (detail.name.startsWith('Mieru-')
+                      ? '.json'
+                      : detail.name.startsWith('TrustTunnel-')
+                        ? '.toml'
+                        : /^\[Interface\]/.test(value)
+                          ? '.conf'
+                          : '.txt')
                   }
                   href={'data:text/plain;charset=utf-8,' + encodeURIComponent(value)}
                 >

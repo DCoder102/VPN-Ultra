@@ -2817,6 +2817,7 @@ install_x-ui() {
             if [[ -f "$xui_folder/vpn-ultra" ]]; then install -m 0755 "$xui_folder/vpn-ultra" /usr/bin/vpn-ultra || exit 1; fi
             if [[ -f /usr/bin/x-ui && ! -L /usr/bin/x-ui ]] && grep -q "^ultra_online_update()" /usr/bin/x-ui; then rm -f /usr/bin/x-ui; fi
             chmod 0755 "$xui_folder/ultra-worker" || exit 1
+            install -d -m 0755 /etc/vpn-ultra/managed || exit 1
             install -m 0644 "$xui_folder/vpn-ultra.service" "$xui_service/vpn-ultra.service" || exit 1
             systemctl daemon-reload
             systemctl enable x-ui

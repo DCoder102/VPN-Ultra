@@ -208,3 +208,53 @@ func TestBoxRegistryPersistence(t *testing.T) {
 		t.Fatal("persistence failed", err)
 	}
 }
+
+func TestTUICCredentialMatchesProfile(t *testing.T) {
+	reg := initialBox()
+	if err := reg.add("TUIC", "test", 35241); err != nil {
+		t.Fatal(err)
+	}
+	p := model.VPNAccess{Login: "vu123", Password: "test", WorkerKey: "not-public", Inbounds: []int{reg.Rows[2].ID}}
+	var config struct {
+		Inbounds []struct {
+			Type  string
+			Users []map[string]string
+		}
+	}
+	var profile map[string]any
+	raw, err := json.Marshal(publicAccess(p))
+	if err != nil || json.Unmarshal(raw, &profile) != nil || json.Unmarshal(boxConfig([]model.VPNAccess{p}, reg.Rows), &config) != nil || len(config.Inbounds) != 1 || len(config.Inbounds[0].Users) != 1 {
+		t.Fatal("invalid configuration")
+	}
+	u := config.Inbounds[0].Users[0]
+	if config.Inbounds[0].Type != "tuic" || u["uuid"] == "" || u["uuid"] != profile["tuicId"] || u["name"] != p.Login || u["uuid"] == tuicID("vu456") || profile["WorkerKey"] != nil {
+		t.Fatal("invalid TUIC identity")
+	}
+}
+
+func TestNativeAssignmentIsolation(t *testing.T) {
+	r := initialBox()
+	if err := r.add("Mieru", "test", 41234); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.add("Mieru", "second", 41235); err == nil {
+		t.Fatal("duplicate independent listener")
+	}
+	row := r.Rows[2]
+	profiles := []model.VPNAccess{{Login: "one", Password: "a", Inbounds: []int{row.ID}}, {Login: "two", Password: "b", Inbounds: []int{anyID}}}
+	files, err := nativeFiles(row, profiles)
+	var cfg struct {
+		Users        []struct{ Name string }
+		PortBindings []struct{ Port int }
+	}
+	if err != nil || json.Unmarshal(files["mita.json"], &cfg) != nil || len(cfg.Users) != 1 || cfg.Users[0].Name != "one" || len(cfg.PortBindings) != 2 {
+		t.Fatal("incorrect Mieru config")
+	}
+	if boxConfig(profiles[:1], r.Rows) != nil {
+		t.Fatal("native listener sent to sing-box")
+	}
+	row.Enable = false
+	if f, err := nativeFiles(row, profiles); err != nil || f != nil {
+		t.Fatal("disabled listener")
+	}
+}

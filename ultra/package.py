@@ -26,7 +26,7 @@ with tarfile.open(base) as src, tarfile.open(archive, 'w:gz', compresslevel=5) a
         if name.startswith('x-ui/bin/') and m.isfile() and '..' not in name.split('/'):
             dest.addfile(m, src.extractfile(m))
     for filename, path in [('VERSION',root/'internal/config/version'), ('x-ui',panel), ('ultra-worker',worker), ('vpn-ultra.service',root/'ultra/vpn-ultra.service'),
-                           ('vpn-ultra',root/'ultra/vpn-ultra'), ('sing-box.sh',root/'ultra/sing-box.sh'), ('LICENSE',root/'LICENSE'), ('NOTICE.md',root/'NOTICE.md'), ('x-ui.sh',root/'x-ui.sh'), ('x-ui.rc',root/'x-ui.rc')] + extra:
+                           ('vpn-ultra',root/'ultra/vpn-ultra'), ('sing-box.sh',root/'ultra/sing-box.sh'), ('service-install.sh',root/'ultra/service-install.sh'), ('LICENSE',root/'LICENSE'), ('NOTICE.md',root/'NOTICE.md'), ('x-ui.sh',root/'x-ui.sh'), ('x-ui.rc',root/'x-ui.rc')] + extra:
         if not path.stat().st_size:
             sys.exit('Empty file ' + str(path))
         data = path.read_bytes()
@@ -39,7 +39,7 @@ with tarfile.open(base) as src, tarfile.open(archive, 'w:gz', compresslevel=5) a
     for distro in ('debian','arch','rhel'):
         unit='x-ui.service.'+distro
         data=(root/unit).read_bytes().replace(b'[Unit]',b'[Unit]\nWants=vpn-ultra.service\nAfter=vpn-ultra.service')
-        data=data.replace(b'[Service]', b'[Service]\nConfigurationDirectory=vpn-ultra/sing-box\nConfigurationDirectoryMode=0700\nReadWritePaths=-/etc/vpn-ultra/sing-box')
+        data=data.replace(b'[Service]', b'[Service]\nConfigurationDirectory=vpn-ultra/sing-box\nConfigurationDirectoryMode=0700\nReadWritePaths=-/etc/vpn-ultra/sing-box -/etc/vpn-ultra/managed')
         info=tarfile.TarInfo('x-ui/'+unit)
         info.size=len(data)
         dest.addfile(info,io.BytesIO(data))

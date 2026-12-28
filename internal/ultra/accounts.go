@@ -100,7 +100,7 @@ func access(c *gin.Context) {
 		if fresh {
 			p = model.VPNAccess{ClientID: r.Id, Inbounds: []int{}}
 		}
-		reply(p, nil)
+		reply(publicAccess(p), nil)
 		return
 	}
 	var ids []int
@@ -154,7 +154,7 @@ func access(c *gin.Context) {
 	} else {
 		accounts.applied[p.WorkerKey] = clientState(p, &r)
 	}
-	reply(p, nil)
+	reply(publicAccess(p), nil)
 }
 
 func undo(p model.VPNAccess, r *model.ClientRecord) {

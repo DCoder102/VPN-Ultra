@@ -51,7 +51,10 @@ func readBoxRegistry() (boxRegistry, error) {
 }
 
 func (r *boxRegistry) add(protocol, remark string, port int) error {
-	if !slices.Contains([]string{"AnyTLS", "NaiveProxy", "Trojan", "Hysteria2"}, protocol) || port < 1 || port > 65535 || port == 19867 || len(remark) > 96 || len(r.Rows) >= 256 || r.Next < firstBoxID {
+	if nativeID(protocol) != "" && slices.ContainsFunc(r.Rows, func(v boxListener) bool { return v.Protocol == protocol }) {
+		return errors.New("one listener per native service")
+	}
+	if !slices.Contains([]string{"AnyTLS", "NaiveProxy", "Trojan", "Hysteria2", "TUIC", "Mieru", "TrustTunnel"}, protocol) || port < 1 || port > 65535 || port == 19867 || len(remark) > 96 || len(r.Rows) >= 256 || r.Next < firstBoxID {
 		return errors.New("invalid sing-box listener")
 	}
 	if slices.ContainsFunc(r.Rows, func(v boxListener) bool { return v.Port == port }) {
@@ -74,16 +77,11 @@ func boxListeners(c *gin.Context) {
 		return
 	}
 	if c.Request.Method == http.MethodGet {
-		if !boxReady() {
-			reg.Rows = []boxListener{}
-		}
+		reg.Rows = slices.DeleteFunc(reg.Rows, func(v boxListener) bool { return !listenerReady(v.Protocol) })
 		c.JSON(200, gin.H{"success": true, "obj": reg.Rows})
 		return
 	}
-	if !boxReady() {
-		fail("Enable sing-box first")
-		return
-	}
+
 	action := c.PostForm("action")
 	switch action {
 	case "enable", "disable", "delete":
@@ -96,6 +94,10 @@ func boxListeners(c *gin.Context) {
 		if action != "delete" {
 			row := &reg.Rows[idx]
 			if action == "enable" {
+				if !listenerReady(row.Protocol) {
+					fail("Core unavailable")
+					return
+				}
 				if err = checkListener(c.Request.Context(), row.Port, 0, true); err != nil {
 					fail(err.Error())
 					return
@@ -117,6 +119,16 @@ func boxListeners(c *gin.Context) {
 		}
 		reg.Rows = slices.Delete(reg.Rows, idx, idx+1)
 	case "", "add":
+		if !listenerReady(c.PostForm("protocol")) {
+			fail("Install the selected core first")
+			return
+		}
+		if c.PostForm("protocol") == "TrustTunnel" {
+			if _, _, ok := panelPair(); !ok {
+				fail("Set a valid panel certificate first")
+				return
+			}
+		}
 		port, _ := strconv.Atoi(c.PostForm("port"))
 		if err = reg.add(c.PostForm("protocol"), strings.TrimSpace(c.PostForm("remark")), port); err != nil {
 			fail(err.Error())

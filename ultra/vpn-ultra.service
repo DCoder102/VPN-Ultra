@@ -4,7 +4,7 @@ After=network-online.target
 Wants=network-online.target
 PartOf=x-ui.service
 Before=x-ui.service
-ConditionPathIsExecutable=/usr/local/x-ui/ultra-worker
+ConditionFileIsExecutable=/usr/local/x-ui/ultra-worker
 
 [Service]
 Type=simple

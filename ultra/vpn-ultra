@@ -3,9 +3,32 @@ set -euo pipefail
 umask 077
 if [[ $EUID -ne 0 ]]; then echo "Run vpn-ultra with sudo." >&2; exit 1; fi
 case "${1:-menu}" in
+  service)
+    if [[ ${2:-} == install ]]; then exec bash /usr/local/x-ui/service-install.sh "${3:-}"; fi
+    case "${3:-}" in
+      trusttunnel) unit=trusttunnel.service ;;
+      mieru) unit=mita.service ;;
+      softether) unit=softether-vpnserver.service ;;
+      nebula) unit=nebula.service ;;
+      headscale) unit=headscale.service ;;
+      *) echo 'Choose trusttunnel, mieru, softether, nebula or headscale.' >&2; exit 2 ;;
+    esac
+    dir=/etc/vpn-ultra/managed-services
+    case "${2:-}" in
+      attach)
+        [[ $(systemctl show -p LoadState --value "$unit") == loaded ]] || { echo "Configure $unit first" >&2; exit 1; }
+        if [[ -f /etc/systemd/system/vpn-ultra-$3.service ]]; then echo 'Remove the dedicated unit first' >&2; exit 1; fi
+        install -d -m 0700 "$dir"
+        install -m 0600 /dev/null "$dir/$3"
+        echo "Panel management enabled for $unit. Existing users and quotas remain separate."
+        ;;
+      detach) rm -f -- "$dir/$3" ;;
+      *) echo 'Usage: vpn-ultra service install|attach|detach CORE' >&2; exit 2 ;;
+    esac
+    ;;
   sing-box) shift; exec bash /usr/local/x-ui/sing-box.sh "$@" ;;
   help|--help|-h)
-    echo 'vpn-ultra [menu|sing-box|status|doctor|logs|start|stop|restart|backup [file]|restore file|import-xray file|version]'
+    echo 'vpn-ultra [menu|sing-box|service install|service attach|service detach|status|doctor|logs|start|stop|restart|backup [file]|restore file|import-xray file|version]'
     echo 'The menu includes certificates, ports, credentials, firewall, Xray and geodata.'
     ;;
   version|-v) echo "VPN Ultra $(cat /usr/local/x-ui/VERSION)";;
