@@ -10,7 +10,6 @@ import {
   Button,
   Card,
   ConfigProvider,
-  Empty,
   Flex,
   Layout,
   Modal,
@@ -19,6 +18,8 @@ import {
   Spin,
   Switch,
   Tabs,
+  Table,
+  Dropdown,
   Tag,
   Typography,
 } from 'antd';
@@ -75,7 +76,23 @@ type Tunnel = {
 };
 type Tunnels = { vpn: Tunnel[]; ssh: Tunnel[]; kinds: Kind[] };
 
-export default function VpnPage({ embedded = false }: { embedded?: boolean } = {}) {
+type Entry = { id: number; protocol: string; port: number; remark: string; enable: boolean };
+export default function VpnPage({
+  embedded = false,
+  xray = [],
+  addXray,
+  refreshXray,
+  children,
+}: {
+  embedded?: boolean;
+  children?: (mixed: boolean) => React.ReactNode;
+  refreshXray?: () => void;
+  xray?: (Entry & { edit: () => void })[];
+  addXray?: () => void;
+} = {}) {
+  const [query, setQuery] = useState('');
+  const [selection, setSelection] = useState('');
+
   const { i18n, t } = useTranslation();
   const tr = (en: string, fa: string) => (i18n.language.startsWith('fa') ? fa : en);
   const { isDark, isUltra, antdThemeConfig } = useTheme();
@@ -98,7 +115,7 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
     ]);
     setBusy(false);
     const failed = [ov, rows, tunnels, p].find((v) => !v.success);
-    if (failed || !ov.obj) {
+    if (failed || !ov.obj || !Array.isArray(ov.obj.catalog) || !Array.isArray(rows.obj)) {
       setData(undefined);
       setError(failed?.msg || 'VPN Ultra worker unavailable');
       return;
@@ -107,8 +124,8 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
     setData(ov.obj);
     setIns(rows.obj ?? []);
     setOuts(tunnels.obj ?? undefined);
-    if (p.obj?.install.running) setJob('install');
-    else if (p.obj?.uninstall.running) setJob('uninstall');
+    if (p.obj?.install?.running) setJob('install');
+    else if (p.obj?.uninstall?.running) setJob('uninstall');
   }, []);
   useEffect(() => {
     const timer = window.setTimeout(refresh, 0);
@@ -465,6 +482,7 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
       if (result.success) {
         if (!id) {
           setPort(null);
+          setSelection('');
           setRemark('');
         }
         await loadBox();
@@ -525,106 +543,218 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
             'ابتدا کاربر اختصاص دهید. پس از همگام‌سازی، Mieru یا TrustTunnel را از بخش هسته‌ها اجرا کنید.',
           )}
         </Typography.Text>
-        {listeners.map((row) => (
-          <Flex key={row.id} justify="space-between" align="center" gap={8}>
-            <Switch
-              aria-label={row.protocol + ' ' + row.port}
-              checked={row.enable}
-              disabled={pending}
-              onChange={(v) => void saveBox(row.id, v ? 'enable' : 'disable')}
-            />
-            <span>
-              {row.remark} · {row.protocol} · {row.port}
-            </span>
-            <Popconfirm
-              title={tr('Delete inbound?', 'ورودی حذف شود؟')}
-              onConfirm={() => saveBox(row.id)}
-            >
-              <Button danger disabled={pending}>
-                {tr('Delete', 'حذف')}
-              </Button>
-            </Popconfirm>
-          </Flex>
-        ))}
       </Flex>
     </Card>
   );
-  const inbounds = (
-    <Flex vertical gap={12}>
-      {editor}
-      {!ins.length && !editor && (
-        <Empty
-          description={tr(
-            'Add an inbound from an installed core.',
-            'از بخش هسته‌های نصب‌شده یک ورودی بسازید.',
-          )}
-        />
-      )}
-      {ins.map((row) => {
-        const name = coreName(row.protocol);
-        const clients: { email: string; subId?: string }[] = JSON.parse(row.settings).clients ?? [];
-        const disabled = locked || !available.some((c) => c.name === name);
-        return (
-          <Card
-            size="small"
-            key={row.id}
-            title={row.remark || row.protocol}
-            extra={
-              <Tag color={row.enable ? 'green' : 'default'}>
-                {row.protocol} · {row.port}
-              </Tag>
-            }
-          >
-            <Flex vertical gap={12}>
-              <Typography.Text copyable>{'ultra-' + row.protocol + '-' + row.id}</Typography.Text>
-              <Space wrap>
-                <Switch
-                  aria-label={row.remark || row.protocol}
-                  checked={row.enable}
-                  disabled={disabled}
-                  onChange={(v) =>
-                    mutate('inbounds/' + row.id, { protocol: row.protocol, enable: String(v) })
-                  }
-                />
-                <Button disabled={disabled} onClick={() => setDraft({ name, row })}>
-                  {tr('Edit inbound', 'ویرایش ورودی')} ({clients.length})
-                </Button>
-                {name === 'openvpn' &&
-                  ['tcp', 'udp'].map((proto) => (
-                    <Button
-                      key={proto}
-                      href={withBasePath(api + 'profile/' + row.id + '/ovpn/' + proto)}
-                    >
-                      {proto}.ovpn
-                    </Button>
-                  ))}
-                <Popconfirm
-                  title={tr('Delete this inbound?', 'ورودی حذف شود؟')}
-                  onConfirm={() => mutate('delete/' + row.id)}
+  const workerControls = (row: Inbound) => {
+    const name = coreName(row.protocol);
+    const clients: { email: string; subId?: string }[] = JSON.parse(row.settings).clients ?? [];
+    const disabled = locked || !available.some((c) => c.name === name);
+    return (
+      <Card
+        size="small"
+        key={row.id}
+        title={row.remark || row.protocol}
+        extra={
+          <Tag color={row.enable ? 'green' : 'default'}>
+            {row.protocol} · {row.port}
+          </Tag>
+        }
+      >
+        <Flex vertical gap={12}>
+          <Typography.Text copyable>{'ultra-' + row.protocol + '-' + row.id}</Typography.Text>
+          <Space wrap>
+            <Switch
+              aria-label={row.remark || row.protocol}
+              checked={row.enable}
+              disabled={disabled}
+              onChange={(v) =>
+                mutate('inbounds/' + row.id, { protocol: row.protocol, enable: String(v) })
+              }
+            />
+            <Button disabled={disabled} onClick={() => setDraft({ name, row })}>
+              {tr('Edit inbound', 'ویرایش ورودی')} ({clients.length})
+            </Button>
+            {name === 'openvpn' &&
+              ['tcp', 'udp'].map((proto) => (
+                <Button
+                  key={proto}
+                  href={withBasePath(api + 'profile/' + row.id + '/ovpn/' + proto)}
                 >
-                  <Button danger disabled={locked}>
-                    {tr('Delete', 'حذف')}
-                  </Button>
-                </Popconfirm>
-              </Space>
-              {['wgc', 'awg', 'gre', 'ssh'].includes(name) && (
-                <Space wrap>
-                  {clients.map((c) => (
-                    <Button
-                      size="small"
-                      key={c.email}
-                      onClick={() => getDetail('profile/' + row.id + '/' + name, c.email)}
-                    >
-                      {c.email} · {tr('Profile', 'پروفایل')}
-                    </Button>
-                  ))}
-                </Space>
-              )}
-            </Flex>
-          </Card>
-        );
-      })}
+                  {proto}.ovpn
+                </Button>
+              ))}
+            <Popconfirm
+              title={tr('Delete this inbound?', 'ورودی حذف شود؟')}
+              onConfirm={() => mutate('delete/' + row.id)}
+            >
+              <Button danger disabled={locked}>
+                {tr('Delete', 'حذف')}
+              </Button>
+            </Popconfirm>
+          </Space>
+          {['wgc', 'awg', 'gre', 'ssh'].includes(name) && (
+            <Space wrap>
+              {clients.map((c) => (
+                <Button
+                  size="small"
+                  key={c.email}
+                  onClick={() => getDetail('profile/' + row.id + '/' + name, c.email)}
+                >
+                  {c.email} · {tr('Profile', 'پروفایل')}
+                </Button>
+              ))}
+            </Space>
+          )}
+        </Flex>
+      </Card>
+    );
+  };
+  const boxControls = (row: Listener) => (
+    <Flex key={row.id} justify="space-between" align="center" gap={8}>
+      <Switch
+        aria-label={row.protocol + ' ' + row.port}
+        checked={row.enable}
+        disabled={pending}
+        onChange={(v) => void saveBox(row.id, v ? 'enable' : 'disable')}
+      />
+      <span>
+        {row.remark} · {row.protocol} · {row.port}
+      </span>
+      <Popconfirm title={tr('Delete inbound?', 'ورودی حذف شود؟')} onConfirm={() => saveBox(row.id)}>
+        <Button danger disabled={pending}>
+          {tr('Delete', 'حذف')}
+        </Button>
+      </Popconfirm>
     </Flex>
+  );
+  const allRows = [
+    ...xray.map((row) => ({ ...row, engine: 'Xray', key: 'x:' + row.id, open: row.edit })),
+    ...listeners.map((row) => ({
+      ...row,
+      engine: ['mieru', 'trusttunnel'].includes(row.protocol.toLowerCase())
+        ? row.protocol
+        : 'sing-box',
+      key: 's:' + row.id,
+      open: () => setSelection('s:' + row.id),
+    })),
+    ...ins.map((row) => ({
+      ...row,
+      engine:
+        data?.catalog.find((item) => item.name === coreName(row.protocol))?.title ??
+        coreName(row.protocol),
+      key: 'w:' + row.id,
+      open: () => setSelection('w:' + row.id),
+    })),
+  ].sort((a, b) => a.port - b.port || a.key.localeCompare(b.key));
+  const match = query.trim().toLowerCase();
+  const selectedBox = listeners.find((row) => 's:' + row.id === selection);
+  const selectedWorker = ins.find((row) => 'w:' + row.id === selection);
+  const refreshButton = (
+    <Button
+      icon={<ReloadOutlined aria-hidden />}
+      loading={busy}
+      onClick={() => {
+        setBusy(true);
+        void refresh();
+        void loadBox();
+        refreshXray?.();
+      }}
+    >
+      {tr('Refresh', 'به‌روزرسانی')}
+    </Button>
+  );
+  const inbounds = (
+    <Card size="small">
+      <Flex vertical gap={12}>
+        <Flex wrap gap={10} align="center">
+          <Dropdown
+            trigger={['click']}
+            menu={{
+              items: [
+                { key: 'xray', label: 'Xray', onClick: addXray, disabled: !addXray },
+                ...availableProtocols.map((value) => ({
+                  key: 's:' + value,
+                  label: value,
+                  onClick: () => {
+                    setProtocol(value);
+                    setSelection('create');
+                  },
+                })),
+                ...available.map((item) => ({
+                  key: 'w:' + item.name,
+                  label: item.title,
+                  disabled: locked,
+                  onClick: () => setDraft({ name: item.name }),
+                })),
+              ],
+            }}
+          >
+            <Button type="primary" icon={<PlusOutlined aria-hidden />}>
+              {t('pages.inbounds.addInbound')}
+            </Button>
+          </Dropdown>
+          <Input
+            allowClear
+            style={{ maxWidth: 360, flex: '1 1 190px' }}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            aria-label={t('search')}
+            placeholder={t('search')}
+          />
+          <Tag>{allRows.length}</Tag>
+          {refreshButton}
+        </Flex>
+        <Table
+          size="small"
+          rowKey="key"
+          scroll={{ x: 640 }}
+          pagination={{ defaultPageSize: 15, hideOnSinglePage: true }}
+          dataSource={allRows.filter((row) =>
+            [row.engine, row.remark, row.protocol, row.port]
+              .join(' ')
+              .toLowerCase()
+              .includes(match),
+          )}
+          columns={[
+            {
+              title: tr('Protocol', 'پروتکل'),
+              render: (_, row) => (
+                <Tag color={row.enable ? 'green' : 'default'}>{row.protocol}</Tag>
+              ),
+            },
+            { title: tr('Port', 'پورت'), dataIndex: 'port', sorter: (a, b) => a.port - b.port },
+            { title: tr('Core', 'هسته'), dataIndex: 'engine' },
+            { title: tr('Name', 'نام'), dataIndex: 'remark' },
+            {
+              title: tr('Status', 'وضعیت'),
+              render: (_, row) => (row.enable ? tr('Enabled', 'فعال') : tr('Disabled', 'غیرفعال')),
+            },
+            {
+              title: '',
+              fixed: 'right',
+              width: 100,
+              render: (_, row) => (
+                <Button size="small" onClick={row.open}>
+                  {tr('Manage', 'مدیریت')}
+                </Button>
+              ),
+            },
+          ]}
+        />
+      </Flex>
+      <Modal
+        open={selection === 'create' || !!selectedBox || !!selectedWorker}
+        onCancel={() => setSelection('')}
+        footer={null}
+        destroyOnHidden
+        title={t('menu.inbounds')}
+      >
+        {selection === 'create' && editor}
+        {selectedBox && boxControls(selectedBox)}
+        {selectedWorker && workerControls(selectedWorker)}
+      </Modal>
+    </Card>
   );
   const tunnels = (
     <Flex vertical gap={12}>
@@ -686,25 +816,14 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
       )}
     </Flex>
   );
-  const refreshButton = (
-    <Button
-      icon={<ReloadOutlined aria-hidden />}
-      loading={busy}
-      onClick={() => {
-        setBusy(true);
-        void refresh();
-      }}
-    >
-      {tr('Refresh', 'به‌روزرسانی')}
-    </Button>
-  );
+  const mixed = !!(listeners.length || ins.length || availableProtocols.length || available.length);
   const content = (
     <>
       {holder}
       <Flex vertical gap={16}>
-        {embedded && <Flex justify="end">{refreshButton}</Flex>}
+        {embedded && mixed && inbounds}
         {error && <Alert type="error" showIcon title={error} />}
-        {data && (
+        {!embedded && data && (
           <Space wrap>
             {Object.entries(data.system)
               .filter(([, v]) => typeof v === 'boolean')
@@ -758,19 +877,14 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
             )}
           </Card>
         )}
-        {!data && coreCards}
-        {!data && editor}
-        {data && embedded && inbounds}
+        {!embedded && !data && coreCards}
+        {!embedded && !data && editor}
+
         {data && !embedded && (
           <Tabs
             defaultActiveKey="cores"
             items={[
               { key: 'cores', label: tr('Cores', 'هسته‌ها'), children: coreCards },
-              {
-                key: 'in',
-                label: t('menu.inbounds') + ' (' + (ins.length + listeners.length) + ')',
-                children: inbounds,
-              },
               { key: 'out', label: tr('Tunnels', 'تونل‌ها'), children: tunnels },
             ]}
           />
@@ -805,6 +919,7 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
           .join(' ')}
       >
         {content}
+        {children?.(mixed)}
       </div>
     );
   return (

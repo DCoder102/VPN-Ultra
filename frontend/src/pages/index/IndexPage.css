@@ -535,3 +535,12 @@
 .index-page .ip-hidden {
   filter: blur(6px);
 }
+
+body .ov-vitals .ov-tile-icon {
+  background: var(--vu-soft);
+  color: var(--vu-accent);
+  padding: 6px;
+  border-radius: 10px;
+  display: inline-flex;
+  box-sizing: content-box;
+}

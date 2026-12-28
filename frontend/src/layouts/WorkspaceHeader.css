@@ -9,8 +9,7 @@ body
     .groups-page,
     .hosts-page,
     .vpn-page,
-    .api-docs-page,
-    .login-app
+    .api-docs-page
   ) {
   --vu-accent: #076f70;
   --vu-soft: #dbf3ee;
@@ -95,24 +94,6 @@ body
 .vu-heading nav :focus-visible {
   outline: 2px solid var(--vu-accent);
 }
-body .ant-sidebar .sider-brand {
-  height: 74px;
-  padding-inline: 16px;
-}
-body .ant-sidebar .brand-text,
-body .drawer-brand {
-  color: var(--vu-accent);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-body .ant-sidebar .sider-nav .ant-menu-item-selected {
-  background: var(--vu-soft);
-  color: var(--vu-accent);
-  box-shadow: inset 0 -2px var(--vu-accent);
-}
-body .ant-sidebar .sider-footer {
-  border-top: 1px solid var(--vu-edge);
-}
 body .content-area .ant-card:not(.ant-card-small),
 body .content-area .ov-tile {
   border-radius: 18px;
@@ -145,25 +126,6 @@ body .index-page .ov-tile-icon {
 body .index-page .ov-rule {
   display: none;
 }
-body .login-app .login-card {
-  border: 1px solid var(--vu-edge);
-  border-radius: 26px;
-  background: var(--bg-card);
-  box-shadow: 0 24px 80px #04122620;
-}
-body .login-app .brand-name {
-  color: var(--vu-accent);
-  font-weight: 800;
-}
-body .login-app .login-content {
-  background:
-    radial-gradient(
-      ellipse at 18% 0%,
-      color-mix(in srgb, var(--vu-accent) 17%, transparent),
-      transparent 58%
-    ),
-    var(--bg-page);
-}
 @media (max-width: 1050px) {
   .vu-heading nav a > span:not(.anticon) {
     display: none;
@@ -187,11 +149,6 @@ body .login-app .login-content {
   }
 }
 
-body :is(.drawer-brand, .ant-sidebar .brand-text) {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
 .ultra-mark {
   flex: none;
 }
@@ -202,14 +159,6 @@ body .content-area .ov-wide-card:first-child {
     var(--bg-card) 75%
   );
   border-color: color-mix(in srgb, var(--vu-accent) 24%, var(--vu-edge));
-}
-body .ov-vitals .ov-tile-icon {
-  background: var(--vu-soft);
-  color: var(--vu-accent);
-  padding: 6px;
-  border-radius: 10px;
-  display: inline-flex;
-  box-sizing: content-box;
 }
 body .clients-page .summary-card.ant-card {
   border: 0;

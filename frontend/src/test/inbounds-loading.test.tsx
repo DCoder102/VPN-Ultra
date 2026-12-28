@@ -8,6 +8,10 @@ import { HttpUtil, Msg } from '@/utils';
 
 import { makeTestQueryClient, renderWithProviders } from './test-utils';
 
+// Exercise the advanced list independently of the multi-core catalog requests.
+vi.mock('@/pages/vpn/VpnPage', () => ({
+  default: ({ children }: { children: (mixed: boolean) => React.ReactNode }) => children(false),
+}));
 vi.mock('@/layouts/AppSidebar', () => ({ default: () => null }));
 vi.mock('@/hooks/useWebSocket', () => ({ useWebSocket: () => {} }));
 

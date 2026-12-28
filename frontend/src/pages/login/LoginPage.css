@@ -387,3 +387,49 @@
     box-shadow: 0 24px 80px #06182824;
   }
 }
+
+body .login-app .login-card {
+  border: 1px solid var(--vu-edge);
+  border-radius: 26px;
+  background: var(--bg-card);
+  box-shadow: 0 24px 80px #04122620;
+}
+
+body .login-app .brand-name {
+  color: var(--vu-accent);
+  font-weight: 800;
+}
+
+body .login-app .login-content {
+  background:
+    radial-gradient(
+      ellipse at 18% 0%,
+      color-mix(in srgb, var(--vu-accent) 17%, transparent),
+      transparent 58%
+    ),
+    var(--bg-page);
+}
+
+body .login-app {
+  --vu-accent: #076f70;
+  --vu-soft: #dbf3ee;
+  --bg-page: #eff4f7;
+  --bg-card: #fff;
+  --vu-edge: #dbe5ea;
+  --vu-ink: #13263c;
+  background: var(--bg-page);
+  color: var(--vu-ink);
+  &.is-dark {
+    --bg-page: #0b1321;
+    --bg-card: #121f31;
+    --vu-edge: #24374c;
+    --vu-soft: #123938;
+    --vu-accent: #6de3cf;
+    --vu-ink: #ecf4ff;
+  }
+  &.is-dark.is-ultra {
+    --bg-page: #000;
+    --bg-card: #0c1015;
+    --vu-edge: #232932;
+  }
+}

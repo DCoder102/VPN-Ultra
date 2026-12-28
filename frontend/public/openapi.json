@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "VPN Ultra Panel API",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "description": "Programmatic interface to a VPN Ultra panel. Authenticate either by logging in (cookie) or with a scoped API token from Settings → Security → API Token (Bearer). Token access is limited by its admin, monitor, node-sync, or node-admin scope; treat admin tokens like the panel password."
   },
   "servers": [

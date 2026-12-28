@@ -429,3 +429,31 @@ body.dark .ant-drawer-body .drawer-menu .ant-menu-item-group-list {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+
+body .ant-sidebar .sider-brand {
+  height: 74px;
+  padding-inline: 16px;
+}
+
+body .ant-sidebar .brand-text,
+body .drawer-brand {
+  color: var(--vu-accent);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+body .ant-sidebar .sider-nav .ant-menu-item-selected {
+  background: var(--vu-soft);
+  color: var(--vu-accent);
+  box-shadow: inset 0 -2px var(--vu-accent);
+}
+
+body .ant-sidebar .sider-footer {
+  border-top: 1px solid var(--vu-edge);
+}
+
+body :is(.drawer-brand, .ant-sidebar .brand-text) {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}

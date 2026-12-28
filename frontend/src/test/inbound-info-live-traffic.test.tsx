@@ -13,6 +13,10 @@ const socket = vi.hoisted(() => ({
   handlers: {} as Record<string, (payload: unknown) => void>,
   summaryHandlers: new Map<string, (payload: unknown) => void>(),
 }));
+// Exercise the advanced list independently of the multi-core catalog requests.
+vi.mock('@/pages/vpn/VpnPage', () => ({
+  default: ({ children }: { children: (mixed: boolean) => React.ReactNode }) => children(false),
+}));
 vi.mock('@/hooks/useWebSocket', () => ({
   useWebSocket: (handlers: typeof socket.handlers) => {
     socket.handlers = handlers;
