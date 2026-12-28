@@ -134,10 +134,10 @@ func TestPrimaryClientAccess(t *testing.T) {
 }
 
 func TestBoxConfig(t *testing.T) {
-	if boxConfig(nil) != nil {
+	if boxConfig(nil, initialBox().Rows) != nil {
 		t.Fatal("empty listener")
 	}
-	data := boxConfig([]model.VPNAccess{{Login: "user", Password: "test-password", Inbounds: []int{anyID, naiveID}}})
+	data := boxConfig([]model.VPNAccess{{Login: "user", Password: "test-password", Inbounds: []int{anyID, naiveID}}}, initialBox().Rows)
 	var cfg struct {
 		Inbounds []struct {
 			Type  string
@@ -153,5 +153,50 @@ func TestWorkerProfileFiltersSyntheticCards(t *testing.T) {
 	got := importableLinks("trojan://fake@host:123#password\nssh://user@host:22\nssh://user@host:22\nhttps://invalid.example/\n")
 	if len(got) != 1 || got[0] != "ssh://user@host:22" {
 		t.Fatalf("invalid worker profile %q", got)
+	}
+}
+
+func TestDynamicBoxListeners(t *testing.T) {
+	r := initialBox()
+	for _, proto := range []string{"Trojan", "Hysteria2", "AnyTLS", "NaiveProxy"} {
+		if err := r.add(proto, "office", 30000+len(r.Rows)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if r.add("AnyTLS", "", 10443) == nil || r.add("unknown", "", 4488) == nil || r.add("Trojan", "", 19867) == nil {
+		t.Fatal("invalid port or protocol accepted")
+	}
+	data := boxConfig([]model.VPNAccess{{Login: "user", Password: "test-password", Inbounds: []int{r.Rows[2].ID, r.Rows[3].ID}}}, r.Rows)
+	var cfg struct {
+		Inbounds []struct {
+			Type string
+			Port int `json:"listen_port"`
+		}
+	}
+	if json.Unmarshal(data, &cfg) != nil || len(cfg.Inbounds) != 2 || cfg.Inbounds[0].Type != "trojan" || cfg.Inbounds[0].Port != 30002 || cfg.Inbounds[1].Type != "hysteria2" {
+		t.Fatal("incorrect assignments")
+	}
+}
+
+func TestBoxRegistryPersistence(t *testing.T) {
+	t.Setenv("XUI_DB_TYPE", "sqlite")
+	if err := database.InitDB(filepath.Join(t.TempDir(), "panel.db")); err != nil {
+		t.Fatal(err)
+	}
+	reg, err := readBoxRegistry()
+	if err != nil || len(reg.Rows) != 2 {
+		t.Fatal("missing legacy inbounds", err)
+	}
+	for _, port := range []int{23421, 23422} {
+		if err = reg.add("AnyTLS", "custom", port); err != nil {
+			t.Fatal(err)
+		}
+		if err = saveBoxRegistry(reg); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := readBoxRegistry()
+	if err != nil || len(got.Rows) != 4 || got.Rows[3].Port != 23422 || got.Next != reg.Next {
+		t.Fatal("persistence failed", err)
 	}
 }

@@ -1,6 +1,9 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Input,
+  InputNumber,
+  Select,
   Alert,
   Button,
   Card,
@@ -199,6 +202,11 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
     bundled: boolean;
     certificate: boolean;
   }>();
+  type Listener = { id: number; protocol: string; port: number; remark: string };
+  const [listeners, setListeners] = useState<Listener[]>([]);
+  const [protocol, setProtocol] = useState('AnyTLS');
+  const [port, setPort] = useState<number | null>(null);
+  const [remark, setRemark] = useState('');
   const [pending, setPending] = useState(false);
   const loadBox = useCallback(async () => {
     const response = await HttpUtil.get<NonNullable<typeof box>>(
@@ -207,6 +215,10 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
       { silent: true },
     );
     if (response.success && response.obj) setBox(response.obj);
+    const list = await HttpUtil.get<Listener[]>(api + 'sing-box/inbounds', undefined, {
+      silent: true,
+    });
+    if (list.success && Array.isArray(list.obj)) setListeners(list.obj);
   }, []);
   useEffect(() => {
     const initial = setTimeout(() => void loadBox(), 0);
@@ -256,7 +268,7 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
           }
         >
           <Flex vertical gap={12}>
-            <Typography.Text>AnyTLS (10443) / NaiveProxy (11443)</Typography.Text>
+            <Typography.Text>AnyTLS · NaiveProxy · Trojan · Hysteria2</Typography.Text>
             {!box.certificate && (
               <Alert
                 type="warning"
@@ -438,9 +450,87 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
       </div>
     </Flex>
   );
+  async function saveBox(id?: number) {
+    setPending(true);
+    try {
+      const result = await HttpUtil.post(
+        api + 'sing-box/inbounds',
+        id ? { action: 'delete', id: String(id) } : { protocol, port: String(port), remark },
+      );
+      if (result.success) {
+        setPort(null);
+        setRemark('');
+        await loadBox();
+      }
+    } finally {
+      setPending(false);
+    }
+  }
+  const editor = box?.enabled && (
+    <Card title="sing-box">
+      <Flex vertical gap={12}>
+        <Flex wrap gap={8}>
+          <Select
+            aria-label="Protocol"
+            value={protocol}
+            onChange={setProtocol}
+            style={{ width: 155 }}
+            options={['AnyTLS', 'NaiveProxy', 'Trojan', 'Hysteria2'].map((value) => ({
+              value,
+              label: value,
+            }))}
+          />
+          <InputNumber
+            min={1}
+            max={65535}
+            precision={0}
+            aria-label="Port"
+            placeholder="Port"
+            value={port}
+            onChange={setPort}
+          />
+          <Input
+            style={{ width: 175 }}
+            aria-label="Remark"
+            placeholder="Remark"
+            maxLength={32}
+            value={remark}
+            onChange={(e) => setRemark(e.target.value)}
+          />
+          <Button
+            type="primary"
+            icon={<PlusOutlined aria-hidden="true" />}
+            disabled={pending || !port}
+            onClick={() => void saveBox()}
+          >
+            {tr('Add inbound', 'افزودن ورودی')}
+          </Button>
+        </Flex>
+        <Typography.Text type="secondary">
+          {tr('Assign a client to start listening.', 'برای فعال شدن ورودی یک کاربر اختصاص دهید.')}
+        </Typography.Text>
+        {listeners.map((row) => (
+          <Flex key={row.id} justify="space-between">
+            <span>
+              {row.remark} · {row.protocol} · {row.port}
+            </span>
+            <Popconfirm
+              title={tr('Delete inbound?', 'ورودی حذف شود؟')}
+              onConfirm={() => saveBox(row.id)}
+            >
+              <Button danger disabled={pending}>
+                {tr('Delete', 'حذف')}
+              </Button>
+            </Popconfirm>
+          </Flex>
+        ))}
+      </Flex>
+    </Card>
+  );
   const inbounds = (
     <Flex vertical gap={12}>
-      {!ins.length && (
+      {editor}
+      {!ins.length && !editor && (
         <Empty
           description={tr(
             'Add an inbound from an installed core.',
@@ -649,6 +739,7 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
           </Card>
         )}
         {!data && coreCards}
+        {!data && editor}
         {data && (
           <Tabs
             defaultActiveKey={embedded ? 'in' : 'cores'}
@@ -656,7 +747,7 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
               { key: 'cores', label: tr('Cores', 'هسته‌ها'), children: coreCards },
               {
                 key: 'in',
-                label: t('menu.inbounds') + ' (' + ins.length + ')',
+                label: t('menu.inbounds') + ' (' + (ins.length + listeners.length) + ')',
                 children: inbounds,
               },
               { key: 'out', label: tr('Tunnels', 'تونل‌ها'), children: tunnels },

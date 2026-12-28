@@ -29,7 +29,7 @@ export function useVpnAccess(open: boolean, email?: string) {
       setStatus('pending');
       const [list, box, saved] = await Promise.all([
         HttpUtil.get<Inbound[]>(path + 'inbounds', undefined, { silent: true }),
-        HttpUtil.get<boolean>(path + 'sing-box', undefined, { silent: true }),
+        HttpUtil.get<Inbound[]>(path + 'sing-box/inbounds', undefined, { silent: true }),
         email
           ? HttpUtil.get<Profile>(path + 'access', { email }, { silent: true })
           : Promise.resolve(null),
@@ -46,11 +46,7 @@ export function useVpnAccess(open: boolean, email?: string) {
       setProfile(saved?.obj ?? undefined);
       setIds(saved?.obj?.inbounds ?? []);
       const items = [...(list.obj ?? [])];
-      if (box.obj)
-        items.push(
-          { id: 2147483646, protocol: 'AnyTLS', remark: 'sing-box', port: 10443, enable: true },
-          { id: 2147483647, protocol: 'NaiveProxy', remark: 'sing-box', port: 11443, enable: true },
-        );
+      if (box?.success && Array.isArray(box.obj)) items.push(...box.obj);
       setRows(items);
       setStatus('ready');
     };

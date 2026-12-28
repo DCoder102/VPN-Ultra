@@ -1,9 +1,10 @@
+import { clientLinks } from './clientLinks';
 import { SavedProfiles } from './ConnectionProfiles';
 import ClientWireguardDevices from './ClientWireguardDevices';
 import { useClientWireguardDevices } from '@/hooks/useClientWireguardDevices';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Divider, Modal, Popover, Tag, Tooltip, message } from 'antd';
+import { Select, Button, Divider, Modal, Popover, Tag, Tooltip, message } from 'antd';
 import {
   CopyOutlined,
   DownloadOutlined,
@@ -120,7 +121,7 @@ export default function ClientInfoModal({
   };
   const dateLabel = (ts?: number) => (!ts || ts <= 0 ? '-' : IntlUtil.formatDate(ts, datepicker));
   const [messageApi, messageContextHolder] = message.useMessage();
-  const [expandedFor, setExpandedFor] = useState<string>();
+  const [wgIndex, setWgIndex] = useState(0);
   const [links, setLinks] = useState<string[]>([]);
   const [clientIps, setClientIps] = useState<ClientIpInfo[]>([]);
   const [ipsLoading, setIpsLoading] = useState(false);
@@ -144,12 +145,14 @@ export default function ClientInfoModal({
   >(null);
 
   // Clearing on close happens during render; the effect owns only the fetch.
+  const { devices, visible } = clientLinks(links, wgIndex);
   const openSubId = open ? (client?.subId ?? '') : null;
   const [syncedSubId, setSyncedSubId] = useState(openSubId);
   if (openSubId !== syncedSubId) {
     setSyncedSubId(openSubId);
+    setLinks([]);
+    setWgIndex(0);
     if (openSubId === null) {
-      setLinks([]);
       setClientIps([]);
       setIpsModalOpen(false);
       resetHwids();
@@ -729,64 +732,69 @@ export default function ClientInfoModal({
             {links.length > 0 && (
               <>
                 <Divider>{t('pages.inbounds.copyLink')}</Divider>
-                {links.some((item) => /^wireguard:\/\//i.test(item)) && (
-                  <Button
-                    size="small"
-                    onClick={() =>
-                      setExpandedFor(expandedFor === client?.email ? undefined : client?.email)
-                    }
-                  >
-                    {expandedFor === client?.email ? '−' : '+'} WireGuard ·{' '}
-                    {links.filter((item) => /^wireguard:\/\//i.test(item)).length}
-                  </Button>
+                {devices.length > 1 && (
+                  <Select
+                    aria-label="WireGuard device"
+                    style={{ width: '100%' }}
+                    value={devices[wgIndex] ? wgIndex : 0}
+                    onChange={setWgIndex}
+                    options={devices.map((item, i) => ({
+                      value: i,
+                      label:
+                        'WireGuard ' +
+                        (i + 1) +
+                        ' / ' +
+                        devices.length +
+                        ' · ' +
+                        ((parts) => (parts ? linkMetaText(parts) : ''))(parseLinkParts(item)),
+                    }))}
+                  />
                 )}
-                {Array.from(new Set(links))
-                  .filter((link) => expandedFor === client?.email || !/^wireguard:\/\//i.test(link))
-                  .map((link, idx) => {
-                    const parts = parseLinkParts(link);
-                    const fallback = `${t('pages.clients.link')} ${idx + 1}`;
-                    const rowTitle = (parts && linkMetaText(parts)) || fallback;
-                    const qrRemark = parts?.remark || rowTitle;
-                    const canQr = !isPostQuantumLink(link);
-                    return (
-                      <div key={idx} className="link-row">
-                        {parts ? (
-                          <LinkTags parts={parts} />
-                        ) : (
-                          <Tag className="link-row-tag">LINK</Tag>
+                {visible.map((link, idx) => {
+                  const parts = parseLinkParts(link);
+                  const fallback = `${t('pages.clients.link')} ${idx + 1}`;
+                  const rowTitle = (parts && linkMetaText(parts)) || fallback;
+                  const qrRemark = parts?.remark || rowTitle;
+                  const canQr = !isPostQuantumLink(link);
+                  return (
+                    <div key={idx + '-' + wgIndex} className="link-row">
+                      {parts ? (
+                        <LinkTags parts={parts} />
+                      ) : (
+                        <Tag className="link-row-tag">LINK</Tag>
+                      )}
+                      <span className="link-row-title" title={rowTitle}>
+                        {rowTitle}
+                      </span>
+                      <div className="link-row-actions">
+                        <Tooltip title={t('copy')}>
+                          <Button
+                            size="small"
+                            icon={<CopyOutlined aria-hidden />}
+                            aria-label={t('copy')}
+                            onClick={() => copyValue(link)}
+                          />
+                        </Tooltip>
+                        {canQr && (
+                          <Popover
+                            trigger="click"
+                            placement="left"
+                            destroyOnHidden
+                            content={<QrPanel value={link} remark={qrRemark} size={220} />}
+                          >
+                            <Tooltip title={t('pages.clients.qrCode')}>
+                              <Button
+                                size="small"
+                                icon={<QrcodeOutlined aria-hidden />}
+                                aria-label={t('pages.clients.qrCode')}
+                              />
+                            </Tooltip>
+                          </Popover>
                         )}
-                        <span className="link-row-title" title={rowTitle}>
-                          {rowTitle}
-                        </span>
-                        <div className="link-row-actions">
-                          <Tooltip title={t('copy')}>
-                            <Button
-                              size="small"
-                              icon={<CopyOutlined aria-hidden />}
-                              aria-label={t('copy')}
-                              onClick={() => copyValue(link)}
-                            />
-                          </Tooltip>
-                          {canQr && (
-                            <Popover
-                              trigger="click"
-                              placement="left"
-                              destroyOnHidden
-                              content={<QrPanel value={link} remark={qrRemark} size={220} />}
-                            >
-                              <Tooltip title={t('pages.clients.qrCode')}>
-                                <Button
-                                  size="small"
-                                  icon={<QrcodeOutlined aria-hidden />}
-                                  aria-label={t('pages.clients.qrCode')}
-                                />
-                              </Tooltip>
-                            </Popover>
-                          )}
-                        </div>
                       </div>
-                    );
-                  })}
+                    </div>
+                  );
+                })}
               </>
             )}
 

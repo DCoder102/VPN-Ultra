@@ -37,24 +37,24 @@ export function ConnectionProfiles({
     const endpoint = host + (row.port ? ':' + row.port : '');
     const credentials =
       encodeURIComponent(profile.login) + ':' + encodeURIComponent(profile.password);
-    const value =
-      protocol === 'AnyTLS'
-        ? 'anytls://' +
-          encodeURIComponent(profile.password) +
-          '@' +
-          endpoint +
-          '?security=tls&sni=' +
-          encodeURIComponent(host)
-        : protocol === 'NaiveProxy'
-          ? 'naive+https://' + credentials + '@' + endpoint
-          : protocol === 'ssh'
-            ? 'ssh://' + credentials + '@' + endpoint
-            : [
-                protocol,
-                endpoint,
-                'Username: ' + profile.login,
-                'Password: ' + profile.password,
-              ].join('\n');
+    const value = ['AnyTLS', 'Trojan', 'Hysteria2'].includes(protocol)
+      ? protocol.toLowerCase() +
+        '://' +
+        encodeURIComponent(profile.password) +
+        '@' +
+        endpoint +
+        '?security=tls&sni=' +
+        encodeURIComponent(host)
+      : protocol === 'NaiveProxy'
+        ? 'naive+https://' + credentials + '@' + endpoint
+        : protocol === 'ssh'
+          ? 'ssh://' + credentials + '@' + endpoint
+          : [
+              protocol,
+              endpoint,
+              'Username: ' + profile.login,
+              'Password: ' + profile.password,
+            ].join('\n');
     setDetail({ name, files: [value] });
   }
   return (
@@ -151,7 +151,7 @@ export function SavedProfiles({ email, fa }: { email: string; fa: boolean }) {
       const [access, list, box] = await Promise.all([
         HttpUtil.get<Credential & { inbounds: number[] }>(root + 'access', { email }),
         HttpUtil.get<Listener[]>(root + 'inbounds'),
-        HttpUtil.get<boolean>(root + 'sing-box'),
+        HttpUtil.get<Listener[]>(root + 'sing-box/inbounds'),
       ]);
       if (
         !access?.success ||
@@ -163,11 +163,7 @@ export function SavedProfiles({ email, fa }: { email: string; fa: boolean }) {
         return;
       }
       const rows = Array.isArray(list.obj) ? [...list.obj] : [];
-      if (box?.obj)
-        rows.push(
-          { id: 2147483646, protocol: 'AnyTLS', remark: 'sing-box', port: 10443 },
-          { id: 2147483647, protocol: 'NaiveProxy', remark: 'sing-box', port: 11443 },
-        );
+      if (box?.success && Array.isArray(box.obj)) rows.push(...box.obj);
       const profile = access.obj;
       setData({ profile, rows: rows.filter((r) => profile.inbounds.includes(r.id)) });
     } catch {

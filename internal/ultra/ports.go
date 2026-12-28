@@ -13,7 +13,19 @@ import (
 )
 
 func boxPort(port int) bool {
-	return port == 10443 || port == 11443 || port == 19867
+	if port == 19867 {
+		return true
+	}
+	reg, err := readBoxRegistry()
+	if err != nil {
+		return true
+	}
+	for _, row := range reg.Rows {
+		if row.Port == port {
+			return true
+		}
+	}
+	return false
 }
 
 // ReservedPort includes enabled, local listeners even while a daemon is restarting.
@@ -21,7 +33,7 @@ func ReservedPort(ctx context.Context, port int, ignoreID int, ignoreBox bool) (
 	if port <= 0 {
 		return "", nil
 	}
-	if !ignoreBox && boxPort(port) && boxReady() {
+	if !ignoreBox && boxReady() && boxPort(port) {
 		return "sing-box", nil
 	}
 	const path = "/run/vpn-ultra/vpn-ui.db"

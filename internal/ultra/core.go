@@ -44,6 +44,10 @@ func coreAction(c *gin.Context, op string) {
 	c.Header("Cache-Control", "no-store")
 	coreMu.Lock()
 	defer coreMu.Unlock()
+	if op == "/sing-box/inbounds" {
+		boxListeners(c)
+		return
+	}
 	cert, key, ok := panelPair()
 	if c.Request.Method == http.MethodGet && op == "/sing-box/status" {
 		_, err := os.Stat("/usr/local/bin/vpn-ultra-sing-box")
@@ -77,7 +81,16 @@ func coreAction(c *gin.Context, op string) {
 		return
 	}
 	if action == "enable" || action == "install" {
-		for _, port := range []int{10443, 11443, 19867} {
+		reg, err := readBoxRegistry()
+		if err != nil {
+			c.JSON(200, gin.H{"success": false, "msg": "Cannot load sing-box listeners"})
+			return
+		}
+		ports := []int{19867}
+		for _, row := range reg.Rows {
+			ports = append(ports, row.Port)
+		}
+		for _, port := range ports {
 			if err := checkListener(c.Request.Context(), port, 0, true); err != nil {
 				c.JSON(http.StatusOK, gin.H{"success": false, "msg": err.Error()})
 				return

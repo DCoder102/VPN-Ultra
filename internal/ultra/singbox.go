@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
@@ -21,8 +22,8 @@ const (
 )
 
 func boxReady() bool    { _, err := os.Stat(boxDir + "enabled"); return err == nil }
-func boxID(id int) bool { return id == anyID || id == naiveID }
-func boxConfig(ps []model.VPNAccess) []byte {
+func boxID(id int) bool { return id >= firstBoxID && id <= naiveID }
+func boxConfig(ps []model.VPNAccess, rows []boxListener) []byte {
 	var ins []any
 	var users []string
 	for _, p := range ps {
@@ -30,18 +31,16 @@ func boxConfig(ps []model.VPNAccess) []byte {
 			users = append(users, p.Login)
 		}
 	}
-	for _, id := range []int{anyID, naiveID} {
-		kind, port := "anytls", 10443
-		if id == naiveID {
-			kind, port = "naive", 11443
-		}
+	for _, row := range rows {
+		id, port := row.ID, row.Port
+		kind := map[string]string{"AnyTLS": "anytls", "NaiveProxy": "naive", "Trojan": "trojan", "Hysteria2": "hysteria2"}[row.Protocol]
 		var auth []any
 		for _, p := range ps {
 			if !slices.Contains(p.Inbounds, id) {
 				continue
 			}
 			u := map[string]string{"password": p.Password}
-			if id == anyID {
+			if kind != "naive" {
 				u["name"] = p.Login
 			} else {
 				u["username"] = p.Login
@@ -51,7 +50,7 @@ func boxConfig(ps []model.VPNAccess) []byte {
 		if len(auth) == 0 {
 			continue
 		}
-		ins = append(ins, map[string]any{"type": kind, "tag": kind, "listen": "0.0.0.0", "listen_port": port, "users": auth, "tls": map[string]any{"enabled": true, "certificate_path": boxDir + "cert.pem", "key_path": boxDir + "key.pem"}})
+		ins = append(ins, map[string]any{"type": kind, "tag": kind + "-" + strconv.Itoa(id), "listen": "0.0.0.0", "listen_port": port, "users": auth, "tls": map[string]any{"enabled": true, "certificate_path": boxDir + "cert.pem", "key_path": boxDir + "key.pem"}})
 	}
 	if len(ins) == 0 {
 		return nil
@@ -71,7 +70,12 @@ func syncBox(ps []model.VPNAccess) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	data := boxConfig(ps)
+	reg, err := readBoxRegistry()
+	if err != nil {
+		logger.Warning("Cannot load sing-box listeners")
+		return
+	}
+	data := boxConfig(ps, reg.Rows)
 	path := boxDir + "config.json"
 	prev, _ := os.ReadFile(path)
 	if !refreshPair() && bytes.Equal(prev, data) && (len(data) == 0 || exec.CommandContext(ctx, "systemctl", "is-active", "--quiet", "vpn-ultra-sing-box.service").Run() == nil) {
@@ -102,7 +106,19 @@ func syncBox(ps []model.VPNAccess) {
 }
 
 func checkBox(ids []int) error {
-	if slices.ContainsFunc(ids, boxID) && !boxReady() {
+	if !slices.ContainsFunc(ids, boxID) {
+		return nil
+	}
+	reg, err := readBoxRegistry()
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if boxID(id) && !slices.ContainsFunc(reg.Rows, func(row boxListener) bool { return row.ID == id }) {
+			return errors.New("unknown sing-box inbound")
+		}
+	}
+	if !boxReady() {
 		return errors.New("install and enable sing-box first")
 	}
 	return nil
