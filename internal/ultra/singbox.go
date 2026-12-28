@@ -32,6 +32,9 @@ func boxConfig(ps []model.VPNAccess, rows []boxListener) []byte {
 		}
 	}
 	for _, row := range rows {
+		if !row.Enable {
+			continue
+		}
 		id, port := row.ID, row.Port
 		kind := map[string]string{"AnyTLS": "anytls", "NaiveProxy": "naive", "Trojan": "trojan", "Hysteria2": "hysteria2"}[row.Protocol]
 		var auth []any

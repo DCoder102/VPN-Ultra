@@ -3,7 +3,7 @@ import { Alert, Button, Flex, Modal, QRCode, Select, Space, Typography } from 'a
 import { withBasePath } from '@/api/http-init';
 import { HttpUtil } from '@/utils';
 
-type Listener = { id: number; remark: string; protocol: string; port: number };
+type Listener = { enable?: boolean; id: number; remark: string; protocol: string; port: number };
 type Credential = { login: string; password: string };
 
 export function ConnectionProfiles({
@@ -165,7 +165,10 @@ export function SavedProfiles({ email, fa }: { email: string; fa: boolean }) {
       const rows = Array.isArray(list.obj) ? [...list.obj] : [];
       if (box?.success && Array.isArray(box.obj)) rows.push(...box.obj);
       const profile = access.obj;
-      setData({ profile, rows: rows.filter((r) => profile.inbounds.includes(r.id)) });
+      setData({
+        profile,
+        rows: rows.filter((r) => r.enable !== false && profile.inbounds.includes(r.id)),
+      });
     } catch {
       setFailed(true);
     } finally {

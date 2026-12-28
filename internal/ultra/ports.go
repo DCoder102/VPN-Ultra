@@ -21,7 +21,7 @@ func boxPort(port int) bool {
 		return true
 	}
 	for _, row := range reg.Rows {
-		if row.Port == port {
+		if row.Enable && row.Port == port {
 			return true
 		}
 	}

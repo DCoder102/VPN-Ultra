@@ -88,7 +88,9 @@ func coreAction(c *gin.Context, op string) {
 		}
 		ports := []int{19867}
 		for _, row := range reg.Rows {
-			ports = append(ports, row.Port)
+			if row.Enable {
+				ports = append(ports, row.Port)
+			}
 		}
 		for _, port := range ports {
 			if err := checkListener(c.Request.Context(), port, 0, true); err != nil {

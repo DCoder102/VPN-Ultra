@@ -142,7 +142,9 @@ export function useVpnAccess(open: boolean, email?: string) {
                 />
                 {!dirty && (
                   <ConnectionProfiles
-                    rows={rows.filter((row) => profile.inbounds.includes(row.id))}
+                    rows={rows.filter(
+                      (row) => row.enable !== false && profile.inbounds.includes(row.id),
+                    )}
                     profile={profile}
                     fa={fa}
                   />

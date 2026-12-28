@@ -84,12 +84,25 @@ func boxListeners(c *gin.Context) {
 		fail("Enable sing-box first")
 		return
 	}
-	if c.PostForm("action") == "delete" {
+	action := c.PostForm("action")
+	switch action {
+	case "enable", "disable", "delete":
 		id, _ := strconv.Atoi(c.PostForm("id"))
 		idx := slices.IndexFunc(reg.Rows, func(v boxListener) bool { return v.ID == id })
 		if idx < 0 {
 			fail("Unknown listener")
 			return
+		}
+		if action != "delete" {
+			row := &reg.Rows[idx]
+			if action == "enable" {
+				if err = checkListener(c.Request.Context(), row.Port, 0, true); err != nil {
+					fail(err.Error())
+					return
+				}
+			}
+			row.Enable = action == "enable"
+			break
 		}
 		var profiles []model.VPNAccess
 		if database.GetDB().Select("inbounds").Find(&profiles).Error != nil {
@@ -103,7 +116,7 @@ func boxListeners(c *gin.Context) {
 			}
 		}
 		reg.Rows = slices.Delete(reg.Rows, idx, idx+1)
-	} else {
+	case "", "add":
 		port, _ := strconv.Atoi(c.PostForm("port"))
 		if err = reg.add(c.PostForm("protocol"), strings.TrimSpace(c.PostForm("remark")), port); err != nil {
 			fail(err.Error())
@@ -113,6 +126,9 @@ func boxListeners(c *gin.Context) {
 			fail(err.Error())
 			return
 		}
+	default:
+		fail("Unknown listener action")
+		return
 	}
 	if err = saveBoxRegistry(reg); err != nil {
 		fail("Cannot save listeners")

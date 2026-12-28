@@ -166,7 +166,15 @@ func TestDynamicBoxListeners(t *testing.T) {
 	if r.add("AnyTLS", "", 10443) == nil || r.add("unknown", "", 4488) == nil || r.add("Trojan", "", 19867) == nil {
 		t.Fatal("invalid port or protocol accepted")
 	}
-	data := boxConfig([]model.VPNAccess{{Login: "user", Password: "test-password", Inbounds: []int{r.Rows[2].ID, r.Rows[3].ID}}}, r.Rows)
+	profile := []model.VPNAccess{{Login: "user", Password: "test-password", Inbounds: []int{r.Rows[2].ID, r.Rows[3].ID}}}
+	r.Rows[2].Enable = false
+	r.Rows[3].Enable = false
+	if boxConfig(profile, r.Rows) != nil {
+		t.Fatal("paused listeners still bind")
+	}
+	r.Rows[2].Enable = true
+	r.Rows[3].Enable = true
+	data := boxConfig(profile, r.Rows)
 	var cfg struct {
 		Inbounds []struct {
 			Type string

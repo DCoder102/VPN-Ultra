@@ -202,7 +202,7 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
     bundled: boolean;
     certificate: boolean;
   }>();
-  type Listener = { id: number; protocol: string; port: number; remark: string };
+  type Listener = { enable: boolean; id: number; protocol: string; port: number; remark: string };
   const [listeners, setListeners] = useState<Listener[]>([]);
   const [protocol, setProtocol] = useState('AnyTLS');
   const [port, setPort] = useState<number | null>(null);
@@ -450,16 +450,18 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
       </div>
     </Flex>
   );
-  async function saveBox(id?: number) {
+  async function saveBox(id?: number, action = 'delete') {
     setPending(true);
     try {
       const result = await HttpUtil.post(
         api + 'sing-box/inbounds',
-        id ? { action: 'delete', id: String(id) } : { protocol, port: String(port), remark },
+        id ? { action, id: String(id) } : { protocol, port: String(port), remark },
       );
       if (result.success) {
-        setPort(null);
-        setRemark('');
+        if (!id) {
+          setPort(null);
+          setRemark('');
+        }
         await loadBox();
       }
     } finally {
@@ -510,7 +512,13 @@ export default function VpnPage({ embedded = false }: { embedded?: boolean } = {
           {tr('Assign a client to start listening.', 'برای فعال شدن ورودی یک کاربر اختصاص دهید.')}
         </Typography.Text>
         {listeners.map((row) => (
-          <Flex key={row.id} justify="space-between">
+          <Flex key={row.id} justify="space-between" align="center" gap={8}>
+            <Switch
+              aria-label={row.protocol + ' ' + row.port}
+              checked={row.enable}
+              disabled={pending}
+              onChange={(v) => void saveBox(row.id, v ? 'enable' : 'disable')}
+            />
             <span>
               {row.remark} · {row.protocol} · {row.port}
             </span>
