@@ -274,6 +274,16 @@ export const sections: readonly Section[] = [
     endpoints: [
       {
         method: 'GET',
+        path: '/panel/api/ultra/*operation',
+        summary: 'Read VPN access, core status and protocol configuration.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/ultra/*operation',
+        summary: 'Manage VPN access, protocol settings and core services.',
+      },
+      {
+        method: 'GET',
         path: '/panel/api/inbounds/list',
         summary:
           'List every inbound owned by the authenticated user, including each inbound’s clientStats traffic counters. settings, streamSettings, and sniffing are returned as nested JSON objects (no escaped strings); legacy callers that send them back as JSON-encoded strings are still accepted on write.',

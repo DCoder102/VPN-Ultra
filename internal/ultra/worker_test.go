@@ -2,12 +2,14 @@ package ultra
 
 import (
 	"encoding/json"
-	"github.com/gin-gonic/gin"
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 )
 
 func TestUltraRouteBoundary(t *testing.T) {
@@ -23,6 +25,7 @@ func TestUltraRouteBoundary(t *testing.T) {
 		}
 	}
 }
+
 func TestUltraMerge(t *testing.T) {
 	var c xray.Config
 	if err := json.Unmarshal([]byte(`{"inbounds":[{"port":443,"tag":"keep","protocol":"vless"}],"outbounds":[{"tag":"direct","protocol":"freedom"}],"routing":{"domainStrategy":"AsIs","rules":[{"outboundTag":"direct"}]}}`), &c); err != nil {

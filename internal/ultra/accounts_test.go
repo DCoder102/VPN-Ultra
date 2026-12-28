@@ -36,9 +36,9 @@ func TestPrimaryClientAccess(t *testing.T) {
 	}
 	events := make(chan call, 8)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/account" || r.Method != "POST" {
+		if r.URL.Path != "/account" || r.Method != http.MethodPost {
 			t.Error("unexpected request")
-			http.Error(w, "bad request", 400)
+			http.Error(w, "bad request", http.StatusBadRequest)
 			return
 		}
 		var body struct {
@@ -49,7 +49,7 @@ func TestPrimaryClientAccess(t *testing.T) {
 		}
 		if json.Unmarshal([]byte(r.FormValue("settings")), &body) != nil || len(body.Clients) != 1 {
 			t.Error("invalid payload")
-			http.Error(w, "bad request", 400)
+			http.Error(w, "bad request", http.StatusBadRequest)
 			return
 		}
 		events <- call{r.PostForm["inboundIds"], body.Clients[0].Enable, body.Clients[0].VPNUsername}

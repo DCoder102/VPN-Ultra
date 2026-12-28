@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+
 	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 )
 
@@ -30,8 +31,10 @@ var client = &http.Client{
 	}},
 }
 
-var reads = regexp.MustCompile(`^/(overview|progress|inbounds|outbounds|(logs|defaults)/[a-z0-9]+|profile/[1-9][0-9]*/(ovpn/(tcp|udp)|wgc|awg|gre|ssh))$`)
-var writes = regexp.MustCompile(`^/(core/[a-z0-9]+/(install|uninstall|enable|disable|restart)|inbounds(/[1-9][0-9]*)?|delete/[1-9][0-9]*|certificate/(openvpn|openconnect|sstp|ikev2)|outbound/(vpn|ssh)/(save|delete|status))$`)
+var (
+	reads  = regexp.MustCompile(`^/(overview|progress|inbounds|outbounds|(logs|defaults)/[a-z0-9]+|profile/[1-9][0-9]*/(ovpn/(tcp|udp)|wgc|awg|gre|ssh))$`)
+	writes = regexp.MustCompile(`^/(core/[a-z0-9]+/(install|uninstall|enable|disable|restart)|inbounds(/[1-9][0-9]*)?|delete/[1-9][0-9]*|certificate/(openvpn|openconnect|sstp|ikev2)|outbound/(vpn|ssh)/(save|delete|status))$`)
+)
 
 // Register must be called on the authenticated, scope-checked and CSRF-protected
 // panel API group. Never proxy arbitrary URLs, cookies, tokens or headers.
@@ -42,7 +45,11 @@ func Register(api *gin.RouterGroup) {
 
 func forward(c *gin.Context) {
 	op := c.Param("operation")
-	if op == "/sing-box" && c.Request.Method == "GET" {
+	if strings.HasPrefix(op, "/sing-box/") {
+		coreAction(c, op)
+		return
+	}
+	if op == "/sing-box" && c.Request.Method == http.MethodGet {
 		c.JSON(200, gin.H{"success": true, "obj": boxReady()})
 		return
 	}
@@ -51,13 +58,13 @@ func forward(c *gin.Context) {
 		return
 	}
 	method := c.Request.Method
-	if !(method == "GET" && reads.MatchString(op) || method == "POST" && writes.MatchString(op)) {
+	if (method != http.MethodGet || !reads.MatchString(op)) && (method != http.MethodPost || !writes.MatchString(op)) {
 		c.AbortWithStatus(404)
 		return
 	}
 	c.Header("Cache-Control", "no-store")
 	var body io.Reader
-	if method == "POST" {
+	if method == http.MethodPost {
 		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 4<<20)
 		if err := c.Request.ParseForm(); err != nil {
 			c.AbortWithStatus(400)
@@ -115,13 +122,13 @@ var state struct {
 func Refresh() bool {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	req, _ := http.NewRequestWithContext(ctx, "GET", "http://worker/bridges", nil)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "http://worker/bridges", nil)
 	res, err := client.Do(req)
 	if err != nil {
 		return false
 	}
 	defer res.Body.Close()
-	if res.StatusCode != 200 {
+	if res.StatusCode != http.StatusOK {
 		return false
 	}
 	data, err := io.ReadAll(io.LimitReader(res.Body, 16<<20))

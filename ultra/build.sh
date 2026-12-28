@@ -40,4 +40,5 @@ go test ./internal/web/service -run PublicIP
 go build -trimpath -ldflags="-s -w" -o "$work/panel" .
 base=x-ui-linux-$arch.tar.gz
 asset "$base" "https://github.com/MHSanaei/3x-ui/releases/download/v3.13.0/$base"
-python3 ultra/package.py "$work/$base" "$work/panel" "$work/ultra-worker" "$out"
+bash ultra/sing-box.sh build "$work/sing-box-core"
+python3 ultra/package.py "$work/$base" "$work/panel" "$work/ultra-worker" "$out" "$work/sing-box-core"

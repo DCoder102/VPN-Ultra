@@ -4,15 +4,7 @@ umask 077
 dir=/etc/vpn-ultra/sing-box
 bin=/usr/local/bin/vpn-ultra-sing-box
 unit=vpn-ultra-sing-box.service
-case "${1:-status}" in
- install)
-  [[ $(uname -m) == x86_64 && -s "${2:-}" && -s "${3:-}" ]] || { echo "Usage: vpn-ultra sing-box install FULLCHAIN.pem KEY.pem (amd64)" >&2; exit 1; }
-  work=$(mktemp -d)
-  trap 'rm -rf -- "$work"' EXIT
-  openssl x509 -in "$2" -noout -checkend 0
-  openssl x509 -in "$2" -noout -pubkey >"$work/cert"
-  openssl pkey -in "$3" -pubout -passin pass: >"$work/key"
-  cmp "$work/cert" "$work/key"
+build_core() {
   command -v go >/dev/null || { echo "Install Go 1.26 or newer for the sing-box build" >&2; exit 1; }
   name=sing-box-1.14.11
   curl --proto '=https' --proto-redir '=https' -fsSL --retry 4 https://codeload.github.com/SagerNet/sing-box/tar.gz/refs/tags/v1.14.11 -o "$work/archive"
@@ -21,10 +13,31 @@ case "${1:-status}" in
   (cd "$work/$name" && go mod edit -require=github.com/klauspost/compress@v1.21.0 &&
    printf '%s\n' 'github.com/klauspost/compress v1.21.0 h1:sGk6j2IOVftytfzKQhHFlCqk29knNsn5S4tp4k0vNGw=' 'github.com/klauspost/compress v1.21.0/go.mod h1:LUdAzn7YLVvxLpc7y3V1m40wESHTgc1422pwwBSKYuI=' >>go.sum &&
    CGO_ENABLED=0 go build -mod=readonly -trimpath -tags "with_v2ray_api,with_quic,with_utls,with_clash_api,badlinkname,tfogo_checklinkname0" -ldflags="-s -w -checklinkname=0" -o sing-box ./cmd/sing-box)
+}
+
+case "${1:-status}" in
+ build)
+  work=$(mktemp -d)
+  trap 'rm -rf -- "$work"' EXIT
+  build_core
+  install -m 755 "$work/$name/sing-box" "${2:?Output binary required}" ;;
+ install)
+  [[ $(uname -m) == x86_64 && -s "${2:-}" && -s "${3:-}" ]] || { echo "Usage: vpn-ultra sing-box install FULLCHAIN.pem KEY.pem (amd64)" >&2; exit 1; }
+  work=$(mktemp -d)
+  trap 'rm -rf -- "$work"' EXIT
+  openssl x509 -in "$2" -noout -checkend 0
+  openssl x509 -in "$2" -noout -pubkey >"$work/cert"
+  openssl pkey -in "$3" -pubout -passin pass: >"$work/key"
+  cmp "$work/cert" "$work/key"
+  core=/usr/local/x-ui/sing-box-core
+  if [[ ! -x "$core" ]]; then
+    build_core
+    core="$work/$name/sing-box"
+  fi
   install -d -m 700 "$dir"
   install -m 600 "$2" "$dir/cert.pem"
   install -m 600 "$3" "$dir/key.pem"
-  install -m 755 "$work/$name/sing-box" "$bin"
+  install -m 755 "$core" "$bin"
   cat >"/etc/systemd/system/$unit" <<'UNIT'
 [Unit]
 After=network-online.target x-ui.service

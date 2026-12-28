@@ -466,6 +466,8 @@ ip() {
     [[ "$*" != '-6 route get '* ]] || return 0
     printf '2: eth0 inet6 2001:4860::1/64 scope global valid_lft forever preferred_lft forever\n'
 }
+export XUI_SERVER_IP="$ipv4"
+is_port_in_use() { return 1; }
 fixture new
 source_function "$ROOT/x-ui.sh" confirm
 source_function "$ROOT/x-ui.sh" ssl_cert_issue_for_ip

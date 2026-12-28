@@ -5,19 +5,14 @@
 Do not open a public issue for anything you believe is exploitable — an
 authentication bypass, remote code execution, injection, secret or
 credential exposure, privilege escalation. A public report gives attackers
-a head start against every 3x-ui deployment.
+a head start against every VPN Ultra deployment.
 
 Instead, use GitHub's private vulnerability reporting: open this
 repository's **Security** tab and click **Report a vulnerability**. Include
-the affected 3x-ui version, reproduction steps, and the impact you see.
+the affected VPN Ultra version, reproduction steps, and the impact you see.
 You will receive replies in the advisory thread.
 
-If you cannot use GitHub's private reporting, email the security contact
-at ho3ein.sanaei@gmail.com. Automated reports from Anthropic's OSS Scanner
-also go to this address.
-
-There is no bug-bounty program. Fixes ship in the next release, and the
-advisory is published after a fixed version is available.
+[Report a vulnerability privately](https://github.com/DCoder102/VPN-Ultra/security/advisories/new). Remove secrets, tokens and personal data from logs before sharing them.
 
 ## Supported versions
 

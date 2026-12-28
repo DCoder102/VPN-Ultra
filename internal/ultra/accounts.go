@@ -18,11 +18,12 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
+
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 	"github.com/mhsanaei/3x-ui/v3/internal/xray"
-	"gorm.io/gorm"
 )
 
 type accessState struct {
@@ -70,7 +71,7 @@ func access(c *gin.Context) {
 		c.JSON(200, gin.H{"success": err == nil, "msg": msg, "obj": v})
 	}
 	email := c.Query("email")
-	if c.Request.Method == "POST" {
+	if c.Request.Method == http.MethodPost {
 		email = c.PostForm("email")
 	}
 	if email == "" {
@@ -95,7 +96,7 @@ func access(c *gin.Context) {
 		reply(nil, errors.New("stale client identity, retry after reconciliation"))
 		return
 	}
-	if c.Request.Method == "GET" {
+	if c.Request.Method == http.MethodGet {
 		if fresh {
 			p = model.VPNAccess{ClientID: r.Id, Inbounds: []int{}}
 		}
@@ -166,7 +167,7 @@ func apply(ctx context.Context, p model.VPNAccess, r *model.ClientRecord) error 
 	for _, id := range p.Inbounds {
 		form.Add("inboundIds", strconv.Itoa(id))
 	}
-	req, err := http.NewRequestWithContext(ctx, "POST", "http://worker/account", strings.NewReader(form.Encode()))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://worker/account", strings.NewReader(form.Encode()))
 	if err != nil {
 		return err
 	}
@@ -180,7 +181,7 @@ func apply(ctx context.Context, p model.VPNAccess, r *model.ClientRecord) error 
 		Success bool
 		Msg     string
 	}
-	if res.StatusCode != 200 || json.NewDecoder(io.LimitReader(res.Body, 65536)).Decode(&reply) != nil {
+	if res.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(res.Body, 65536)).Decode(&reply) != nil {
 		return errors.New("invalid VPN service response")
 	}
 	if !reply.Success {
@@ -254,6 +255,7 @@ func SyncClients() {
 	}
 	syncBox(allowed)
 }
+
 func withinQuota(db *gorm.DB, r *model.ClientRecord) bool {
 	if r.TotalGB <= 0 {
 		return true
@@ -286,14 +288,14 @@ func ProfileLinks(p model.VPNAccess, host string) []string {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
 	defer cancel()
-	req, _ := http.NewRequestWithContext(ctx, "GET", "http://worker/sub/"+p.WorkerKey+"?format=raw", nil)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "http://worker/sub/"+p.WorkerKey+"?format=raw", nil)
 	req.Host = host
 	res, err := client.Do(req)
 	if err != nil {
 		return nil
 	}
 	defer res.Body.Close()
-	if res.StatusCode != 200 {
+	if res.StatusCode != http.StatusOK {
 		return nil
 	}
 	data, err := io.ReadAll(io.LimitReader(res.Body, 2<<20))

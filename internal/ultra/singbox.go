@@ -5,17 +5,20 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 	"os"
 	"os/exec"
 	"slices"
 	"time"
+
+	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 )
 
-const anyID = 2147483646
-const naiveID = 2147483647
-const boxDir = "/etc/vpn-ultra/sing-box/"
+const (
+	anyID   = 2147483646
+	naiveID = 2147483647
+	boxDir  = "/etc/vpn-ultra/sing-box/"
+)
 
 func boxReady() bool    { _, err := os.Stat(boxDir + "enabled"); return err == nil }
 func boxID(id int) bool { return id == anyID || id == naiveID }
@@ -59,17 +62,21 @@ func boxConfig(ps []model.VPNAccess) []byte {
 }
 
 func syncBox(ps []model.VPNAccess) {
-	if !boxReady() {
+	if !coreMu.TryLock() {
 		return
 	}
-	data := boxConfig(ps)
-	path := boxDir + "config.json"
-	prev, _ := os.ReadFile(path)
-	if bytes.Equal(prev, data) && (len(data) == 0 || exec.Command("systemctl", "is-active", "--quiet", "vpn-ultra-sing-box.service").Run() == nil) {
+	defer coreMu.Unlock()
+	if !boxReady() {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
+	data := boxConfig(ps)
+	path := boxDir + "config.json"
+	prev, _ := os.ReadFile(path)
+	if !refreshPair() && bytes.Equal(prev, data) && (len(data) == 0 || exec.CommandContext(ctx, "systemctl", "is-active", "--quiet", "vpn-ultra-sing-box.service").Run() == nil) {
+		return
+	}
 	run := func(op string) error {
 		return exec.CommandContext(ctx, "systemctl", op, "vpn-ultra-sing-box.service").Run()
 	}
@@ -81,7 +88,7 @@ func syncBox(ps []model.VPNAccess) {
 	}
 	tmp := path + ".new.json"
 	defer os.Remove(tmp)
-	if os.WriteFile(tmp, data, 0600) != nil || exec.CommandContext(ctx, "/usr/local/bin/vpn-ultra-sing-box", "check", "-c", tmp).Run() != nil || os.Rename(tmp, path) != nil {
+	if os.WriteFile(tmp, data, 0o600) != nil || exec.CommandContext(ctx, "/usr/local/bin/vpn-ultra-sing-box", "check", "-c", tmp).Run() != nil || os.Rename(tmp, path) != nil {
 		logger.Warning("sing-box configuration rejected")
 		if run("stop") == nil {
 			os.Remove(path)
@@ -93,6 +100,7 @@ func syncBox(ps []model.VPNAccess) {
 		logger.Warning("sing-box restart failed")
 	}
 }
+
 func checkBox(ids []int) error {
 	if slices.ContainsFunc(ids, boxID) && !boxReady() {
 		return errors.New("install and enable sing-box first")

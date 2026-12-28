@@ -815,7 +815,6 @@ update_x-ui() {
         fi
         chown root:root ${xui_service}/x-ui.service > /dev/null 2>&1
         chmod 644 ${xui_service}/x-ui.service > /dev/null 2>&1
-        systemctl daemon-reload > /dev/null 2>&1
         install -m 0644 "$xui_folder/vpn-ultra.service" "$xui_service/vpn-ultra.service" || _fail "Worker unit installation failed"
         if [[ -f "$xui_folder/vpn-ultra" ]]; then install -m 0755 "$xui_folder/vpn-ultra" /usr/bin/vpn-ultra || exit 1; fi
         chmod 0755 "$xui_folder/ultra-worker" || _fail "Worker permission update failed"

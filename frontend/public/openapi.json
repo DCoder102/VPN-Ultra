@@ -8495,6 +8495,64 @@
         }
       }
     },
+    "/panel/api/ultra/*operation": {
+      "get": {
+        "tags": [
+          "Inbounds"
+        ],
+        "summary": "Read VPN access, core status and protocol configuration.",
+        "operationId": "get_panel_api_ultra_operation",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Inbounds"
+        ],
+        "summary": "Manage VPN access, protocol settings and core services.",
+        "operationId": "post_panel_api_ultra_operation",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/inbounds/list": {
       "get": {
         "tags": [

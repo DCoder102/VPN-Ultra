@@ -6,7 +6,8 @@ import sys
 import tarfile
 import zipfile
 
-base, panel, worker, output = map(Path, sys.argv[1:])
+base, panel, worker, output = map(Path, sys.argv[1:5])
+extra = [('sing-box-core', Path(sys.argv[5]))] if len(sys.argv) == 6 else []
 arch = base.name.removeprefix('x-ui-linux-').removesuffix('.tar.gz')
 expected = {
     'amd64':'7aa3b6126dc28e72605965e239cdb18fff87d065f555ac634694713b74ce3086',
@@ -25,11 +26,11 @@ with tarfile.open(base) as src, tarfile.open(archive, 'w:gz', compresslevel=5) a
         if name.startswith('x-ui/bin/') and m.isfile() and '..' not in name.split('/'):
             dest.addfile(m, src.extractfile(m))
     for filename, path in [('x-ui',panel), ('ultra-worker',worker), ('vpn-ultra.service',root/'ultra/vpn-ultra.service'),
-                           ('vpn-ultra',root/'ultra/vpn-ultra'), ('sing-box.sh',root/'ultra/sing-box.sh'), ('LICENSE',root/'LICENSE'), ('NOTICE.md',root/'NOTICE.md'), ('x-ui.sh',root/'x-ui.sh'), ('x-ui.rc',root/'x-ui.rc')]:
+                           ('vpn-ultra',root/'ultra/vpn-ultra'), ('sing-box.sh',root/'ultra/sing-box.sh'), ('LICENSE',root/'LICENSE'), ('NOTICE.md',root/'NOTICE.md'), ('x-ui.sh',root/'x-ui.sh'), ('x-ui.rc',root/'x-ui.rc')] + extra:
         if not path.stat().st_size:
             sys.exit('Empty file ' + str(path))
         data = path.read_bytes()
-        if path in (panel, worker) and (not data.startswith(b'\x7fELF') or data[18:20] != {'amd64':b'>\0','arm64':b'\xb7\0'}[arch]):
+        if (path in (panel, worker) or filename == "sing-box-core") and (not data.startswith(b'\x7fELF') or data[18:20] != {'amd64':b'>\0','arm64':b'\xb7\0'}[arch]):
             sys.exit('Wrong Linux executable architecture')
         info=tarfile.TarInfo('x-ui/'+filename)
         info.mode=0o644 if filename in ('LICENSE','NOTICE.md','vpn-ultra.service') else 0o755
@@ -38,6 +39,7 @@ with tarfile.open(base) as src, tarfile.open(archive, 'w:gz', compresslevel=5) a
     for distro in ('debian','arch','rhel'):
         unit='x-ui.service.'+distro
         data=(root/unit).read_bytes().replace(b'[Unit]',b'[Unit]\nWants=vpn-ultra.service\nAfter=vpn-ultra.service')
+        data=data.replace(b'[Service]', b'[Service]\nConfigurationDirectory=vpn-ultra/sing-box\nConfigurationDirectoryMode=0700\nReadWritePaths=-/etc/vpn-ultra/sing-box')
         info=tarfile.TarInfo('x-ui/'+unit)
         info.size=len(data)
         dest.addfile(info,io.BytesIO(data))

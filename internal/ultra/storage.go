@@ -12,6 +12,7 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	_ "github.com/mattn/go-sqlite3"
+
 	"github.com/mhsanaei/3x-ui/v3/internal/config"
 )
 
@@ -70,11 +71,11 @@ func transfer(db *sql.DB, action, dir, old string) error {
 			if fmt.Sprintf("%x", sha256.Sum256(data)) != gen {
 				return errors.New("invalid VPN runtime snapshot")
 			}
-			if err := os.WriteFile(runtime, data, 0600); err != nil {
+			if err := os.WriteFile(runtime, data, 0o600); err != nil {
 				return err
 			}
 		}
-		return os.WriteFile(marker, []byte(gen), 0600)
+		return os.WriteFile(marker, []byte(gen), 0o600)
 	}
 	if action != "save" {
 		return errors.New("expected load or save")
@@ -115,5 +116,5 @@ func transfer(db *sql.DB, action, dir, old string) error {
 	if count, err := result.RowsAffected(); err != nil || count != 1 {
 		return errors.New("runtime generation changed, restart vpn-ultra")
 	}
-	return os.WriteFile(marker, []byte(gen), 0600)
+	return os.WriteFile(marker, []byte(gen), 0o600)
 }

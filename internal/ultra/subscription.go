@@ -1,11 +1,12 @@
 package ultra
 
 import (
-	"github.com/gin-gonic/gin"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
+
+	"github.com/gin-gonic/gin"
 )
 
 var tokenPattern = regexp.MustCompile("^[0-9a-f]{32}$")
@@ -23,7 +24,7 @@ func Subscription(c *gin.Context, host string) {
 		format = "html"
 	}
 	q := url.Values{"format": {format}, "file": {c.Query("file")}}
-	req, err := http.NewRequestWithContext(c.Request.Context(), "GET", "http://worker/sub/"+token+"?"+q.Encode(), nil)
+	req, err := http.NewRequestWithContext(c.Request.Context(), http.MethodGet, "http://worker/sub/"+token+"?"+q.Encode(), nil)
 	if err != nil {
 		c.Status(400)
 		return

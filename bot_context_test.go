@@ -204,7 +204,10 @@ func TestReviewLocaleFileCount(t *testing.T) {
 func TestBotPromptsFitGitHubExpressionLimit(t *testing.T) {
 	const limit = 21000
 	files, err := filepath.Glob(".github/workflows/claude-*.yml")
-	if err != nil || len(files) == 0 {
+	if err == nil && len(files) == 0 {
+		t.Skip("No Claude workflows installed")
+	}
+	if err != nil {
 		t.Fatalf("glob bot workflows: %v (%d files)", err, len(files))
 	}
 	checked := 0

@@ -6,13 +6,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	"github.com/mhsanaei/3x-ui/v3/internal/logger"
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 	stats "github.com/xtls/xray-core/app/stats/command"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"gorm.io/gorm"
+
+	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/logger"
+	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 )
 
 type bytesUsed struct{ up, down int64 }
@@ -31,7 +32,7 @@ func readVPN() map[string]bytesUsed {
 		return out
 	}
 	defer db.Close()
-	rows, err := db.Query("SELECT email,up,down FROM client_traffics")
+	rows, err := db.QueryContext(context.Background(), "SELECT email,up,down FROM client_traffics")
 	if err != nil {
 		return out
 	}
@@ -42,6 +43,9 @@ func readVPN() map[string]bytesUsed {
 		if rows.Scan(&login, &v.up, &v.down) == nil && v.up >= 0 && v.down >= 0 {
 			out[login] = v
 		}
+	}
+	if rows.Err() != nil {
+		return nil
 	}
 	return out
 }

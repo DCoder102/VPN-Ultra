@@ -1,6 +1,7 @@
 # VPN Ultra software notices
 
-VPN Ultra changes (c) 2026 VPN Ultra contributors. Modified on 2026-12-27.
+VPN Ultra modifications (c) 2026 DCoder102 and contributors. Modified on 2026-12-28.
+Published by DCoder102 with development assistance from OpenAI Codex and ChatGPT.
 Distributed under GNU GPL version 3. See LICENSE. No warranty is provided.
 
 The original copyrights and license notices remain with the respective authors.
@@ -23,3 +24,5 @@ go.mod, go.sum and package-lock.json files.
 Before redistributing the binaries, review each
 component's redistribution requirements, notices and corresponding source.
 No affiliation with or endorsement by the upstream projects or Cisco is implied.
+
+The full build includes [sing-box 1.14.11](https://github.com/SagerNet/sing-box/tree/v1.14.11), copyright 2022 nekohasekai, GPLv3 or later. Dependency changes and reproducible build instructions are in ultra/sing-box.sh.

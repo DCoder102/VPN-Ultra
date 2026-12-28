@@ -119,7 +119,7 @@ func runScriptConfig(t *testing.T, script, path string, defaults bool, mode stri
 	for name, value := range map[string]string{
 		"path": path, "username": username, "password": password,
 		"default": fmt.Sprint(defaults), "port": "54321", "x-ui": settingsCLIMock,
-		"writes": "", "path-writes": "", "restarts": "", "lifecycle": "", "x-ui.service": "test unit",
+		"writes": "", "path-writes": "", "restarts": "", "lifecycle": "", "x-ui.service": "test unit", "vpn-ultra.service": "worker", "ultra-worker": "worker",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(value), 0o700); err != nil {
 			t.Fatal(err)
@@ -135,7 +135,8 @@ func runScriptConfig(t *testing.T, script, path string, defaults bool, mode stri
 	driver := `set -u
 red= green= yellow= blue= plain=
 xui_folder=$TEST_SETTINGS_DIR
-xui_service=$TEST_SETTINGS_DIR
+xui_service=$TEST_SETTINGS_DIR/systemd
+mkdir -p "$xui_service"
 tag_version=test
 script_ref=main
 NONINTERACTIVE=1
@@ -375,7 +376,7 @@ func TestScriptConfigReadFailureKeepsServiceSetup(t *testing.T) {
 			}
 			wantLifecycle, wantServices := "migrate\nfail2ban\nunit\n", "daemon-reload\nenable x-ui\nstart x-ui\n"
 			if script == "install.sh" {
-				wantServices = "daemon-reload\nenable x-ui\nrestart x-ui\n"
+				wantServices = "daemon-reload\nenable x-ui\nrestart x-ui\nis-active --quiet vpn-ultra.service\n"
 			}
 			for name, want := range map[string]string{
 				"path": "/a/", "username": "admin", "password": "admin", "writes": "",
@@ -398,7 +399,7 @@ func TestInstallerSSLFailureKeepsServiceSetup(t *testing.T) {
 		t.Fatalf("SSL setup was not attempted: %v\n%s", err, out)
 	}
 	for name, want := range map[string]string{
-		"lifecycle": "ssl\nmigrate\nfail2ban\nunit\n", "restarts": "daemon-reload\nenable x-ui\nrestart x-ui\n",
+		"lifecycle": "ssl\nmigrate\nfail2ban\nunit\n", "restarts": "daemon-reload\nenable x-ui\nrestart x-ui\nis-active --quiet vpn-ultra.service\n",
 	} {
 		if actual := readScriptState(t, dir, name); actual != want {
 			t.Errorf("%s after a failed certificate = %q, want %q: the panel must still be installed and started", name, actual, want)
@@ -464,6 +465,7 @@ fi
 `
 			for name, value := range map[string]string{
 				distro.unit: "old unit\n", "x-ui/x-ui": binary, "release/x-ui/x-ui": binary,
+				"release/x-ui/vpn-ultra.service": "worker", "release/x-ui/ultra-worker": "worker",
 				"release/x-ui/x-ui.sh": "#!/bin/bash\n", "release/x-ui/x-ui.service": "new unit\n",
 			} {
 				if err := os.WriteFile(filepath.Join(dir, name), []byte(value), 0o700); err != nil {
@@ -479,6 +481,7 @@ fi
 xui_folder="$TEST_ROOT/x-ui"
 xui_service="$TEST_ROOT/systemd"
 release="$TEST_DISTRO"
+VPN_ULTRA_REPO=DCoder102/VPN-Ultra
 XUI_UPDATE_TAG=test
 XUI_ALLOW_UNVERIFIED_UPDATE=true
 curl_cmd=(fake_curl)

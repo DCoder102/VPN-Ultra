@@ -1,3 +1,4 @@
+import { selectTagRender } from '@/components/form';
 import { useEffect, useState } from 'react';
 import { Alert, Button, Flex, Form, Input, Select, Space, Tag, Typography } from 'antd';
 import { SafetyCertificateOutlined } from '@ant-design/icons';
@@ -40,10 +41,11 @@ export function useVpnAccess(open: boolean, email?: string) {
       setProfile(saved?.obj ?? undefined);
       setIds(saved?.obj?.inbounds ?? []);
       const items = [...(list.obj ?? [])];
-      if (box.obj) items.push(
-        { id: 2147483646, protocol: 'AnyTLS', remark: 'sing-box', port: 10443, enable: true },
-        { id: 2147483647, protocol: 'NaiveProxy', remark: 'sing-box', port: 11443, enable: true },
-      );
+      if (box.obj)
+        items.push(
+          { id: 2147483646, protocol: 'AnyTLS', remark: 'sing-box', port: 10443, enable: true },
+          { id: 2147483647, protocol: 'NaiveProxy', remark: 'sing-box', port: 11443, enable: true },
+        );
       setRows(items);
       setStatus('ready');
     };
@@ -77,7 +79,7 @@ export function useVpnAccess(open: boolean, email?: string) {
       <Flex vertical gap={10}>
         <Flex justify="space-between" align="center" wrap gap={4}>
           <Space>
-            <SafetyCertificateOutlined />
+            <SafetyCertificateOutlined aria-hidden />
             <Typography.Text strong>{fa ? 'دسترسی‌های VPN' : 'VPN access'}</Typography.Text>
             <Tag color="blue">{ids.length}</Tag>
           </Space>
@@ -105,6 +107,7 @@ export function useVpnAccess(open: boolean, email?: string) {
         ) : (
           <>
             <Select
+              tagRender={selectTagRender}
               aria-label="VPN access"
               mode="multiple"
               options={options}

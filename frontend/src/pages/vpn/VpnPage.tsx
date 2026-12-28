@@ -192,8 +192,97 @@ export default function VpnPage() {
   };
   const [filter, setFilter] = useState<'all' | 'installed' | 'available'>('all');
   const installed = data?.catalog.filter((c) => c.installed).length ?? 0;
+  const [box, setBox] = useState<{
+    installed: boolean;
+    enabled: boolean;
+    running: boolean;
+    bundled: boolean;
+    certificate: boolean;
+  }>();
+  const [pending, setPending] = useState(false);
+  const loadBox = useCallback(async () => {
+    const response = await HttpUtil.get<NonNullable<typeof box>>(
+      api + 'sing-box/status',
+      undefined,
+      { silent: true },
+    );
+    if (response.success && response.obj) setBox(response.obj);
+  }, []);
+  useEffect(() => {
+    const initial = setTimeout(() => void loadBox(), 0);
+    const timer = setInterval(() => void loadBox(), 15000);
+    return () => {
+      clearTimeout(initial);
+      clearInterval(timer);
+    };
+  }, [loadBox]);
+  const changeBox = async (action: string) => {
+    setPending(true);
+    try {
+      await HttpUtil.post(api + 'sing-box/' + action, {});
+      await loadBox();
+    } finally {
+      setPending(false);
+    }
+  };
   const coreCards = (
     <Flex vertical gap={18}>
+      {box && (
+        <Card
+          title="sing-box"
+          extra={
+            <Tag color={box.running ? 'green' : 'default'}>
+              {box.running
+                ? tr('Running', 'فعال')
+                : box.enabled
+                  ? tr('Enabled, waiting for service or users', 'در انتظار سرویس یا کاربر')
+                  : tr('Inactive', 'غیرفعال')}
+            </Tag>
+          }
+        >
+          <Flex vertical gap={12}>
+            <Typography.Text>AnyTLS (10443) / NaiveProxy (11443)</Typography.Text>
+            {!box.certificate && (
+              <Alert
+                type="warning"
+                title={tr(
+                  'Set a valid panel TLS certificate first.',
+                  'ابتدا گواهی معتبر پنل را تنظیم کنید.',
+                )}
+              />
+            )}
+            <Space>
+              {box.installed ? (
+                <>
+                  <Switch
+                    checked={box.enabled}
+                    loading={pending}
+                    aria-label="sing-box"
+                    onChange={(on) => void changeBox(on ? 'enable' : 'disable')}
+                  />
+                  <Popconfirm
+                    title={tr('Remove sing-box?', 'حذف sing-box؟')}
+                    onConfirm={() => changeBox('remove')}
+                  >
+                    <Button danger disabled={pending}>
+                      {tr('Remove', 'حذف')}
+                    </Button>
+                  </Popconfirm>
+                </>
+              ) : (
+                <Button
+                  type="primary"
+                  loading={pending}
+                  disabled={!box.certificate || !box.bundled}
+                  onClick={() => void changeBox('install')}
+                >
+                  {tr('Install', 'نصب')}
+                </Button>
+              )}
+            </Space>
+          </Flex>
+        </Card>
+      )}
       <Flex className="vpn-summary" align="center" justify="space-between" gap={12} wrap>
         <div>
           <Typography.Title level={4}>
