@@ -109,12 +109,15 @@ test('allows collapsing the active settings submenu and keeps it collapsed acros
   await act(async () => {});
   expect(settingsTitle.getAttribute('aria-expanded')).toBe('false');
 
-  // Entering another submenu route auto-opens its submenu.
+  // Engine settings belong to the shared cores entry.
   await act(async () => {
     view.navigateTo('/xray#basic');
   });
   await act(async () => {});
-  expect(submenuTitle(view.container, '/xray')?.getAttribute('aria-expanded')).toBe('true');
+  expect(submenuTitle(view.container, '/xray')).toBeNull();
+  expect(view.container.querySelector('.ant-menu-item-selected')?.textContent).toContain(
+    'VPN cores',
+  );
 });
 
 test('preserves the active submenu open state across unpinned rail hover collapse and re-expand', async () => {

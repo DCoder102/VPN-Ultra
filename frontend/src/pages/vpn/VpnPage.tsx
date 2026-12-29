@@ -1,3 +1,4 @@
+import { EditorTitle } from '@/layouts/EditorTitle';
 import { Protocols } from '@/schemas/primitives';
 import ServiceCores from './ServiceCores';
 import { WorkspaceHeader } from '@/layouts/WorkspaceHeader';
@@ -307,7 +308,7 @@ export default function VpnPage({
           >
             <Space wrap>
               <Button href={withBasePath('/panel/inbounds')}>{t('menu.inbounds')}</Button>
-              <Button href={withBasePath('/panel/xray')}>{'Xray Config'}</Button>
+              <Button href={withBasePath('/panel/xray')}>{t('menu.xray')}</Button>
               <Button onClick={() => void HttpUtil.post('/panel/api/server/restartXrayService')}>
                 {tr('Restart', 'راه‌اندازی مجدد')}
               </Button>
@@ -804,7 +805,11 @@ export default function VpnPage({
         onCancel={() => setSelection('')}
         footer={null}
         destroyOnHidden
-        title={t('menu.inbounds')}
+        title={
+          <EditorTitle protocol={selectedBox?.protocol ?? selectedWorker?.protocol ?? protocol}>
+            {t('menu.inbounds')}
+          </EditorTitle>
+        }
       >
         {selection === 'create' && editor}
         {selectedBox && boxControls(selectedBox)}

@@ -1,3 +1,4 @@
+import { EditorTitle } from '@/layouts/EditorTitle';
 import { NativeSelect } from '@/components/form/NativeSelect';
 import { useEffect, useRef, useState, useId } from 'react';
 import type { KeyboardEvent } from 'react';
@@ -1289,7 +1290,7 @@ export default function InboundFormModal({
       {modalContextHolder}
       <Modal
         open={open}
-        title={title}
+        title={<EditorTitle protocol={protocol}>{title}</EditorTitle>}
         okText={okText}
         cancelText={t('close')}
         confirmLoading={saving}

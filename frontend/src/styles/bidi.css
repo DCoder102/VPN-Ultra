@@ -1,8 +1,27 @@
-/* The panel lays out left-to-right in every language, which scrambles a Persian or Arabic
-   sentence that holds a Latin word. Each text block takes its order from its own first
-   letter instead (i18n/react.ts marks the ambiguous ones); the layout does not move. */
-body:is(:lang(fa), :lang(ar)) {
+/* Use the active locale for layout and isolate technical values. */
+html[dir='rtl']
+  :is(
+    code,
+    pre,
+    input[type='url'],
+    input[type='email'],
+    input[type='number'],
+    .ov-mono,
+    .monaco-editor,
+    .swagger-ui
+  ) {
+  direction: ltr;
   text-align: left;
+  unicode-bidi: isolate;
+}
+html[dir='rtl'] .vu-title > span {
+  text-align: right;
+}
+html[dir='rtl'] .vu-signal {
+  transform: scaleX(-1);
+}
+body:is(:lang(fa), :lang(ar)) {
+  text-align: start;
 }
 
 :is(:lang(fa), :lang(ar))
@@ -76,11 +95,11 @@ body:is(:lang(fa), :lang(ar)) {
 }
 
 :is(:lang(fa), :lang(ar)) :is(input, textarea)::placeholder {
-  text-align: left;
+  text-align: start;
   unicode-bidi: plaintext;
 }
 
 /* antd aligns these to `start`, which plaintext would resolve to the right edge. */
 :is(:lang(fa), :lang(ar)) .ant-table-thead > tr > th {
-  text-align: left;
+  text-align: start;
 }

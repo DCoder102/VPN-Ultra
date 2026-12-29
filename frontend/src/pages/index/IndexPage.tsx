@@ -1,3 +1,4 @@
+import { CoreOverview } from './CoreOverview';
 import { WorkspaceHeader } from '@/layouts/WorkspaceHeader';
 
 import { lazy, useCallback, useEffect, useMemo, useState } from 'react';
@@ -227,6 +228,7 @@ export default function IndexPage() {
                 />
               ) : (
                 <div className="ov-page">
+                  <CoreOverview xray={status.xray.state} />
                   <OverviewActionBar
                     status={status}
                     isMobile={isMobile}

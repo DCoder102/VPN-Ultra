@@ -1,3 +1,4 @@
+import { EditorTitle } from '@/layouts/EditorTitle';
 import { clientLinks } from './clientLinks';
 import { SavedProfiles } from './ConnectionProfiles';
 import ClientWireguardDevices from './ClientWireguardDevices';
@@ -327,12 +328,14 @@ export default function ClientInfoModal({
       <Modal
         open={open}
         title={
-          client
-            ? `${t('pages.clients.clientInfo')} — ${client.email}`
-            : t('pages.clients.clientInfo')
+          <EditorTitle kind="user">
+            {client
+              ? `${t('pages.clients.clientInfo')} — ${client.email}`
+              : t('pages.clients.clientInfo')}
+          </EditorTitle>
         }
         footer={null}
-        width={640}
+        width={740}
         classNames={{ body: 'client-info-body' }}
         onCancel={() => onOpenChange(false)}
       >
@@ -369,6 +372,28 @@ export default function ClientInfoModal({
               </span>
             </div>
 
+            <div className="vu-profile-nav">
+              {[
+                'usage',
+                'pages.clients.infoLimits',
+                'pages.clients.infoIdentifiers',
+                'menu.inbounds',
+              ].map((key, i) => (
+                <Button
+                  type="text"
+                  size="small"
+                  key={key}
+                  onClick={(event) => {
+                    event.currentTarget
+                      .closest('.client-info-body')
+                      ?.querySelectorAll('.client-info-section,.vu-profile-target')
+                      [i]?.scrollIntoView({ block: 'start' });
+                  }}
+                >
+                  {t(key)}
+                </Button>
+              ))}
+            </div>
             <Divider titlePlacement="start" plain className="client-info-section">
               {t('usage')}
             </Divider>
@@ -553,6 +578,7 @@ export default function ClientInfoModal({
               </div>
             </dl>
 
+            <div className="vu-profile-target" />
             {showSubscription && subLink && (
               <>
                 <Divider>{t('subscription.title')}</Divider>

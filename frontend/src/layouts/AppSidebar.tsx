@@ -104,7 +104,8 @@ export interface AppSidebarProps {
 }
 
 export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const rtl = i18n.dir() === 'rtl';
   const { mode, isDark, isUltra, cycleTheme: advanceTheme } = useTheme();
   const { open: openCommandPalette } = useCommandPalette();
   const navigate = useNavigate();
@@ -176,21 +177,24 @@ export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
     [t],
   );
 
-  const navItems = useMemo(() => tabs.filter((tab) => tab.key !== LOGOUT_KEY), [tabs]);
+  const navItems = useMemo(
+    () => tabs.filter((tab) => tab.key !== LOGOUT_KEY && tab.key !== '/xray'),
+    [tabs],
+  );
   const utilItems = useMemo(() => tabs.filter((tab) => tab.key === LOGOUT_KEY), [tabs]);
 
-  const { settingsChildren, xrayChildren } = useSections();
+  const { settingsChildren } = useSections();
   const settingsActive = pathname === '/settings';
   const xrayActive = pathname === '/xray';
   const selectedKey = settingsActive
     ? `/settings${hash || '#general'}`
     : xrayActive
-      ? `/xray${hash || '#basic'}`
+      ? '/vpn'
       : pathname === ''
         ? '/'
         : pathname;
 
-  const openSubmenu = settingsActive ? '/settings' : xrayActive ? '/xray' : null;
+  const openSubmenu = settingsActive ? '/settings' : null;
   const [openKeys, setOpenKeys] = useState<string[]>(() => (openSubmenu ? [openSubmenu] : []));
   const [prevOpenSubmenu, setPrevOpenSubmenu] = useState(openSubmenu);
   if (openSubmenu !== prevOpenSubmenu) {
@@ -212,17 +216,9 @@ export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
             children: settingsChildren,
           };
         }
-        if (tab.key === '/xray') {
-          return {
-            key: tab.key,
-            icon: <Icon aria-hidden />,
-            label: tab.title,
-            children: xrayChildren,
-          };
-        }
         return { key: tab.key, icon: <Icon aria-hidden />, label: tab.title, title: '' };
       }),
-    [settingsChildren, xrayChildren],
+    [settingsChildren],
   );
 
   const openLink = useCallback(
@@ -310,7 +306,7 @@ export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
           title={
             railCollapsed ? t('commandPalette.title') || 'Command Palette (Ctrl + K)' : undefined
           }
-          placement="right"
+          placement={rtl ? 'left' : 'right'}
         >
           <button
             type="button"
@@ -356,7 +352,7 @@ export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
       </Layout.Sider>
 
       <Drawer
-        placement="left"
+        placement={rtl ? 'right' : 'left'}
         closable={false}
         open={drawerOpen}
         aria-label={t('commandPalette.navigation')}

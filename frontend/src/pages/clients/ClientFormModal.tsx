@@ -1,3 +1,4 @@
+import { EditorTitle } from '@/layouts/EditorTitle';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -969,7 +970,11 @@ export default function ClientFormModal({
       {messageContextHolder}
       <Modal
         open={open}
-        title={isEdit ? t('pages.clients.editClient') : t('pages.clients.addClient')}
+        title={
+          <EditorTitle kind="user">
+            {isEdit ? t('pages.clients.editClient') : t('pages.clients.addClient')}
+          </EditorTitle>
+        }
         destroyOnHidden
         className="client-form-modal"
         width={720}

@@ -1,3 +1,4 @@
+import { EditorTitle } from '@/layouts/EditorTitle';
 import { useEffect, useState } from 'react';
 import {
   Alert,
@@ -212,7 +213,11 @@ export function Editor({ draft, kinds, tr, close, saved }: Props) {
   };
   return (
     <Modal
-      title={(out ? tr('Tunnel', 'تونل') : tr('Inbound', 'ورودی')) + ' · ' + kind}
+      title={
+        <EditorTitle protocol={kind} kind={out ? 'out' : 'in'}>
+          {out ? tr('Outbound', 'خروجی') : tr('Inbound', 'ورودی')}
+        </EditorTitle>
+      }
       open
       onCancel={close}
       width={800}
