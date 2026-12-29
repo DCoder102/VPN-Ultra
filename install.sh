@@ -2818,6 +2818,15 @@ install_x-ui() {
             if [[ -f /usr/bin/x-ui && ! -L /usr/bin/x-ui ]] && grep -q "^ultra_online_update()" /usr/bin/x-ui; then rm -f /usr/bin/x-ui; fi
             chmod 0755 "$xui_folder/ultra-worker" || exit 1
             install -d -m 0755 /etc/vpn-ultra/managed || exit 1
+            # The panel cannot chown files. Inherit each dedicated unit's group.
+            for vu_core in mieru trusttunnel; do
+                vu_dir=/etc/vpn-ultra/managed/$vu_core
+                if [[ ! -L "$vu_dir" && -f "$vu_dir/.panel" ]]; then
+                    vu_group=vu-trusttunnel
+                    [[ $vu_core != mieru ]] || vu_group=mita
+                    chown root:"$vu_group" "$vu_dir" && chmod 2750 "$vu_dir" || exit 1
+                fi
+            done
             install -m 0644 "$xui_folder/vpn-ultra.service" "$xui_service/vpn-ultra.service" || exit 1
             systemctl daemon-reload
             systemctl enable x-ui

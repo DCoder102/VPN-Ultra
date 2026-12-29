@@ -123,7 +123,7 @@ export default function ClientInfoModal({
   const dateLabel = (ts?: number) => (!ts || ts <= 0 ? '-' : IntlUtil.formatDate(ts, datepicker));
   const [messageApi, messageContextHolder] = message.useMessage();
   const [profileFilter, setProfileFilter] = useState('');
-  const [wgIndex, setWgIndex] = useState(0);
+  const [wgIndex, setWgIndex] = useState<Record<string, number>>({});
   const [links, setLinks] = useState<string[]>([]);
   const [clientIps, setClientIps] = useState<ClientIpInfo[]>([]);
   const [ipsLoading, setIpsLoading] = useState(false);
@@ -156,7 +156,7 @@ export default function ClientInfoModal({
   if (openSubId !== syncedSubId) {
     setSyncedSubId(openSubId);
     setLinks([]);
-    setWgIndex(0);
+    setWgIndex({});
     setProfileFilter('');
     if (openSubId === null) {
       setClientIps([]);
@@ -763,24 +763,34 @@ export default function ClientInfoModal({
             {links.length > 0 && (
               <>
                 <Divider>{t('pages.inbounds.copyLink')}</Divider>
-                {devices.length > 1 && (
-                  <Select
-                    aria-label="WireGuard device"
-                    style={{ width: '100%' }}
-                    value={devices[wgIndex] ? wgIndex : 0}
-                    onChange={setWgIndex}
-                    options={devices.map((item, i) => ({
-                      value: i,
-                      label:
-                        'WireGuard ' +
-                        (i + 1) +
-                        ' / ' +
-                        devices.length +
-                        ' · ' +
-                        ((parts) => (parts ? linkMetaText(parts) : ''))(parseLinkParts(item)),
-                    }))}
-                  />
-                )}
+                {devices
+                  .filter((group) => group.count > 1)
+                  .map((group) => (
+                    <label
+                      key={group.key}
+                      style={{
+                        display: 'flex',
+                        gap: 10,
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        marginBlock: 8,
+                      }}
+                    >
+                      <bdi>{group.key}</bdi>
+                      <Select
+                        aria-label={group.key}
+                        style={{ minWidth: 140 }}
+                        value={group.index}
+                        onChange={(value: number) =>
+                          setWgIndex((prev) => ({ ...prev, [group.key]: value }))
+                        }
+                        options={Array.from({ length: group.count }, (_, i) => ({
+                          value: i,
+                          label: (i18n.language.startsWith('fa') ? 'دستگاه ' : 'Device ') + (i + 1),
+                        }))}
+                      />
+                    </label>
+                  ))}
                 {protocols.length > 1 && (
                   <Select
                     style={{ width: '100%', marginBlock: 10 }}
@@ -807,7 +817,7 @@ export default function ClientInfoModal({
                   const qrRemark = parts?.remark || rowTitle;
                   const canQr = !isPostQuantumLink(link);
                   return (
-                    <div key={idx + '-' + wgIndex} className="link-row">
+                    <div key={idx} className="link-row">
                       {parts ? (
                         <LinkTags parts={parts} />
                       ) : (

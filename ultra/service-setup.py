@@ -40,6 +40,35 @@ def headscale(host,port,state):
         unix_socket=str(state/'control.sock'),unix_socket_permission='0700',
         disable_check_updates=True,logtail=dict(enabled=False)),indent=2)
 
+def prepare_nebula(binary,work,etc,network):
+    names=('ca.crt','host.crt','host.key')
+    existing=[os.path.lexists(etc/name) for name in names]
+    if any(existing):
+        if not all(existing):
+            raise ValueError("Incomplete Nebula identity. Restore missing files first.")
+        return
+    address=ipaddress.IPv4Interface(network)
+    if not address.ip.is_private or address.ip.is_loopback or address.ip in (address.network.network_address,address.network.broadcast_address):
+        raise ValueError("Expected private host CIDR")
+    authority=etc.parent/'nebula-authority'
+    if os.path.lexists(authority) or os.path.lexists(etc/'ca.key'):
+        raise ValueError("Existing CA preserved")
+    def cert(*args):
+        subprocess.run([str(binary/'nebula-cert'),*args],cwd=work,timeout=8,check=True)
+    cert('ca','-name','VPN Ultra')
+    cert('sign','-name','host','-networks',str(address))
+    authority.mkdir(mode=0o700)
+    try:
+        os.link(work/'ca.key',authority/'ca.key')
+        for name in names:
+            os.link(work/name,etc/name)
+    except OSError:
+        for target in [authority/'ca.key',*(etc/name for name in names)]:
+            if target.is_file() and target.samefile(work/target.name):
+                target.unlink()
+        authority.rmdir()
+        raise
+
 def nebula(port):
     return json.dumps(dict(
         pki=dict(ca='ca.crt',cert='host.crt',key='host.key'),
@@ -146,6 +175,7 @@ def main():
         if core=='headscale':
             data=headscale(args.host,args.port,state)
         elif core=='nebula':
+            prepare_nebula(binary,work,etc,args.host or '10.77.0.1/24')
             data=nebula(args.port)
             for name in ['ca.crt','host.crt','host.key']:
                 file=etc/name
@@ -160,6 +190,8 @@ def main():
             with (etc/'admin-password').open('x') as out:out.write(password+'\n')
         candidate=work/'candidate'
         candidate.write_text(data)
+        if core=='nebula':
+            subprocess.run([str(binary/'nebula'),'-test','-config',str(candidate)],cwd=etc,stdout=subprocess.DEVNULL,timeout=10,check=True)
         candidate.chmod(0o640)
         shutil.chown(candidate,group='vu-'+core)
         port_file=etc/'listener.port'

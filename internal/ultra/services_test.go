@@ -51,7 +51,7 @@ func TestSetupArguments(t *testing.T) {
 		port     int
 		valid    bool
 	}{
-		{"headscale", "vpn.example.org", 8989, true}, {"headscale", "--help", 2345, false}, {"softether", "", 1194, true}, {"nebula", "", 4242, true}, {"nebula", "", 0, false}, {"other", "", 2354, false}} {
+		{"headscale", "vpn.example.org", 8989, true}, {"headscale", "--help", 2345, false}, {"softether", "", 1194, true}, {"nebula", "10.77.0.1/24", 4242, true}, {"nebula", "127.0.0.1/24", 4242, false}, {"nebula", "10.77.0.0/24", 4242, false}, {"nebula", "", 4242, true}, {"nebula", "", 0, false}, {"other", "", 2354, false}} {
 		args, err := setupArgs(tc.id, tc.host, tc.port)
 		if (err == nil) != tc.valid {
 			t.Fatal(tc)

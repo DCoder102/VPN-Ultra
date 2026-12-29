@@ -21,6 +21,7 @@ type Core = {
   unit: string;
   state: string;
   needsConfig?: string;
+  syncIssue?: string;
   boot: string;
 };
 export default function ServiceCores() {
@@ -32,6 +33,25 @@ export default function ServiceCores() {
   const [setup, setSetup] = useState<Core>();
   const [port, setPort] = useState<number | null>(null);
   const [host, setHost] = useState('');
+  const issues: Record<string, string> = {
+    listener: tr('Create or enable the inbound.', 'ورودی این هسته را بسازید یا فعال کنید.'),
+    certificate: tr(
+      'Check the panel TLS key and certificate. A specific DNS name or IP is required.',
+      'کلید و گواهی پنل را بررسی کنید. نام دامنهٔ مشخص یا IP لازم است.',
+    ),
+    client: tr(
+      'No active client on this inbound. Check membership, quota and expiry.',
+      'کاربر مجاز روی این ورودی پیدا نشد. عضویت، حجم و انقضا را بررسی کنید.',
+    ),
+    write: tr(
+      'Cannot write configuration. Check service group and directory permissions.',
+      'نوشتن تنظیمات ممکن نیست. گروه سرویس و مجوز پوشه را بررسی کنید.',
+    ),
+    service: tr(
+      'Service action failed. Check the systemd journal.',
+      'عملیات سرویس ناموفق بود. گزارش systemd را بررسی کنید.',
+    ),
+  };
   const path = api + 'services';
   useEffect(() => {
     let live = true;
@@ -44,6 +64,19 @@ export default function ServiceCores() {
       live = false;
     };
   }, [path]);
+  useEffect(() => {
+    if (busy || !rows.some((r) => r.needsConfig && ['mieru', 'trusttunnel'].includes(r.id))) return;
+    let live = true;
+    const timer = setInterval(async () => {
+      if (document.hidden) return;
+      const result = await HttpUtil.get<Core[]>(path, undefined, { silent: true });
+      if (live && result.success && Array.isArray(result.obj)) setRows(result.obj);
+    }, 10000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [busy, path, rows]);
   async function refresh(id?: string, action?: string) {
     setBusy(true);
     try {
@@ -96,7 +129,10 @@ export default function ServiceCores() {
           okText={tr('Prepare configuration', 'ساخت تنظیمات')}
           okButtonProps={{
             disabled:
-              !port || port < 1024 || port > 65535 || (setup?.id === 'headscale' && !host.trim()),
+              !port ||
+              port < 1024 ||
+              port > 65535 ||
+              ((setup?.id === 'headscale' || setup?.id === 'nebula') && !host.trim()),
           }}
           onOk={() => void refresh(setup?.id, 'setup')}
         >
@@ -127,12 +163,20 @@ export default function ServiceCores() {
               </>
             )}
             {setup?.id === 'nebula' && (
-              <Typography.Text>
-                {tr(
-                  'Stage root-owned ca.crt, host.crt and host.key under /etc/vpn-ultra/nebula. Only discovery is enabled by default.',
-                  'فایل‌های ca.crt و host.crt و host.key را با مالکیت root در /etc/vpn-ultra/nebula قرار دهید. حالت پیش‌فرض فقط برای کشف همتاهاست.',
-                )}
-              </Typography.Text>
+              <>
+                <Typography.Text>
+                  {tr(
+                    'An empty installation creates a local CA and a discovery node. Choose an unused private subnet. Existing identities are preserved.',
+                    'در نصب خالی، مرجع گواهی محلی و گره کشف همتا ساخته می‌شود. یک زیرشبکهٔ خصوصی آزاد انتخاب کنید. هویت قبلی حفظ می‌شود.',
+                  )}
+                </Typography.Text>
+                <Input
+                  aria-label="Nebula CIDR"
+                  dir="ltr"
+                  value={host}
+                  onChange={(event) => setHost(event.target.value)}
+                />
+              </>
             )}
             {setup?.id === 'softether' && (
               <Typography.Text>
@@ -177,10 +221,11 @@ export default function ServiceCores() {
                   {row.needsConfig && (
                     <Typography.Text type="warning">
                       {['mieru', 'trusttunnel'].includes(row.id)
-                        ? tr(
-                            'Assign a client to an inbound and wait for sync.',
-                            'یک کاربر به ورودی اختصاص دهید و منتظر همگام‌سازی بمانید.',
-                          )
+                        ? (issues[row.syncIssue ?? ''] ??
+                          tr(
+                            'Configuration pending. Check enabled inbound, active client, certificate for TrustTunnel and panel logs.',
+                            'تنظیمات آماده نیست. ورودی فعال، کاربر مجاز، گواهی TrustTunnel و گزارش پنل را بررسی کنید.',
+                          ))
                         : tr('Configuration required', 'پیکربندی لازم است') +
                           ' · ' +
                           row.needsConfig}
@@ -220,7 +265,7 @@ export default function ServiceCores() {
                     <Button
                       disabled={busy}
                       onClick={() => {
-                        setHost('');
+                        setHost(row.id === 'nebula' ? '10.77.0.1/24' : '');
                         setPort(
                           (
                             { nebula: 4242, headscale: 8080, softether: 5555 } as Record<

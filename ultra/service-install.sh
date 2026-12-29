@@ -148,7 +148,7 @@ install -d -m 0755 "$bin"
 install -m 0755 stage/* "$bin/"
 install -d -m 0750 -g "$user" "$etc"
 case "$name" in
- mieru|trusttunnel) install -m 0600 /dev/null "$etc/.panel" ;;
+ mieru|trusttunnel) chmod 2750 "$etc"; install -m 0600 /dev/null "$etc/.panel" ;;
 esac
 install -m 0644 unit "$unit"
 install -d -m 0700 /etc/vpn-ultra/service-owners

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/netip"
 	"os"
 	"os/exec"
 	"regexp"
@@ -18,6 +19,7 @@ import (
 // Only dedicated, administrator-provisioned units can be managed here.
 // Never take a unit, command line or configuration path from an HTTP request.
 type serviceCore struct {
+	SyncIssue   string `json:"syncIssue,omitempty"`
 	ID          string `json:"id"`
 	Name        string `json:"name"`
 	Unit        string `json:"unit"`
@@ -163,7 +165,14 @@ func setupArgs(id, host string, port int) ([]string, error) {
 		if !controlHost.MatchString(host) || strings.Contains(host, "..") {
 			return nil, errors.New("provide a valid HTTPS hostname")
 		}
-	case "softether", "nebula":
+	case "nebula":
+		if host != "" {
+			prefix, err := netip.ParsePrefix(host)
+			if err != nil || !prefix.Addr().Is4() || !prefix.Addr().IsPrivate() || prefix.Bits() < 8 || prefix.Bits() > 30 || prefix.Masked().Addr() == prefix.Addr() {
+				return nil, errors.New("enter a private IPv4 host CIDR")
+			}
+		}
+	case "softether":
 		host = ""
 	default:
 		return nil, errors.New("unknown setup target")
@@ -249,6 +258,9 @@ func serviceAction(c *gin.Context) {
 	for i, row := range rows {
 		rows[i] = serviceStatus(ctx, row, systemUnit)
 		rows[i].NeedsConfig = missingConfig(rows[i])
+		if issue, ok := nativeIssues.Load(row.ID); ok && rows[i].NeedsConfig != "" {
+			rows[i].SyncIssue = issue.(string)
+		}
 	}
 	c.JSON(200, gin.H{"success": true, "obj": rows})
 }

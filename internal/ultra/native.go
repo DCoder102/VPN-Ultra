@@ -13,11 +13,14 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 )
+
+var nativeIssues sync.Map // service ID to a non-sensitive diagnostic code
 
 const nativeDir = "/etc/vpn-ultra/managed/"
 
@@ -105,7 +108,9 @@ func writeNative(dir string, files map[string][]byte, gid int) (bool, error) {
 		defer os.Remove(tmp.Name())
 		_, err = tmp.Write(data)
 		if err == nil {
-			err = tmp.Chown(-1, gid)
+			if !nativeGroup(tmp, gid) {
+				err = tmp.Chown(-1, gid)
+			}
 		}
 		if err == nil {
 			err = tmp.Chmod(0640)
@@ -134,6 +139,15 @@ func syncNative(ps []model.VPNAccess, rows []boxListener) {
 			}
 		}
 		files, err := nativeFiles(row, ps)
+		issue := ""
+		switch {
+		case !row.Enable:
+			issue = "listener"
+		case err != nil:
+			issue = "certificate"
+		case len(files) == 0:
+			issue = "client"
+		}
 		dir := nativeDir + id + "/"
 		mainFile := "vpn.toml"
 		group := "vu-trusttunnel"
@@ -153,10 +167,18 @@ func syncNative(ps []model.VPNAccess, rows []boxListener) {
 				}
 			}
 		}
+		if err != nil && issue == "" {
+			issue = "write"
+		}
+		if issue == "" {
+			nativeIssues.Delete(id)
+		} else {
+			nativeIssues.Store(id, issue)
+		}
 		op := "try-restart"
 		if err != nil || len(files) == 0 {
 			if err != nil {
-				logger.Warning("Cannot generate config for ", id)
+				logger.Warning("Cannot generate config for ", id, ": ", err)
 			}
 			if _, statErr := os.Stat(dir + mainFile); errors.Is(statErr, os.ErrNotExist) && err == nil {
 				continue
@@ -169,6 +191,7 @@ func syncNative(ps []model.VPNAccess, rows []boxListener) {
 		runErr := exec.CommandContext(ctx, "systemctl", op, "vpn-ultra-"+id+".service").Run()
 		cancel()
 		if runErr != nil {
+			nativeIssues.Store(id, "service")
 			logger.Warning("Service reconciliation failed: ", id)
 			if op == "try-restart" {
 				_ = os.Remove(dir + mainFile)

@@ -32,7 +32,7 @@ TrustTunnel needs a current panel TLS key pair. The service receives a group-rea
 
 ## Separately managed networks
 
-Nebula requires an independently provisioned CA certificate, host certificate, private key, discovery and firewall policy. Keep the CA signing key offline. Headscale requires a public URL, network prefixes, a database and an enrollment policy. Use /var/lib/vpn-ultra-headscale for writable state and /run/vpn-ultra-headscale for its socket. SoftEther requires a server configuration with explicit listeners, a protected admin account and a virtual hub. The initial file is copied once to /var/lib/vpn-ultra-softether. Later changes are maintained there.
+Nebula can use an existing identity or initialize a new discovery network. Keep the CA signing key offline. Headscale requires a public URL, network prefixes, a database and an enrollment policy. Use /var/lib/vpn-ultra-headscale for writable state and /run/vpn-ultra-headscale for its socket. SoftEther requires a server configuration with explicit listeners, a protected admin account and a virtual hub. The initial file is copied once to /var/lib/vpn-ultra-softether. Later changes are maintained there.
 
 For these three services, make the config and required keys readable by the corresponding dedicated service group (vu-nebula, vu-headscale or vu-softether) without granting public access. Their accounts and usage remain independent. Check their ports separately. Panel database backup does not include separate service state, keys or configuration.
 
@@ -43,7 +43,7 @@ Stop a dedicated core and remove its managed inbounds before uninstalling. Remov
 Install the dedicated service first. With the service stopped and its configuration absent, choose Prepare configuration and a port from 1024 through 65535. Review the generated files before starting the service separately.
 
 - Headscale listens on loopback. Configure an HTTPS reverse proxy for the public hostname. Review UDP 3478 for STUN.
-- Nebula requires ca.crt, host.crt and host.key in /etc/vpn-ultra/nebula. Keep the CA signing key offline.
+- Nebula preserves a complete ca.crt, host.crt and host.key in /etc/vpn-ultra/nebula. On an empty installation choose an unused private host CIDR. Setup creates a discovery node and stores the CA key in /etc/vpn-ultra/nebula-authority/ca.key. Move this key to secure offline storage. Peer certificates and explicit traffic rules are still required.
 - SoftEther stores the generated administrator password in /etc/vpn-ultra/softether/admin-password. Keep it private and configure the hub and accounts before exposing any listener.
 
 These services use separate identities. Panel quotas and IP limits do not cover their clients.

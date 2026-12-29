@@ -157,8 +157,11 @@ export function Editor({ draft, kinds, tr, close, saved }: Props) {
     let active = true;
     void HttpUtil.get<string>(api + 'defaults/' + kind).then((r) => {
       if (!active) return;
-      if (r.success && r.obj) setConfig(JSON.parse(r.obj));
-      else setError(r.msg || 'Defaults unavailable');
+      if (r.success && r.obj) {
+        const defaults = JSON.parse(r.obj);
+        if (['wgc', 'awg'].includes(kind)) defaults.userLimit = 1;
+        setConfig(defaults);
+      } else setError(r.msg || 'Defaults unavailable');
     });
     return () => {
       active = false;
