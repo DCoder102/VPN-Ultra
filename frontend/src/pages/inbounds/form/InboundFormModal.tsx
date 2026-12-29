@@ -197,6 +197,7 @@ interface InboundFormModalProps {
   onClose: () => void;
   onSaved: () => void;
   mode: 'add' | 'edit';
+  initialProtocol?: string;
   dbInbound: DBInbound | null;
   dbInbounds: DBInbound[];
   availableNodes?: NodeRecord[];
@@ -255,6 +256,7 @@ export default function InboundFormModal({
   onClose,
   onSaved,
   mode,
+  initialProtocol = 'vless',
   dbInbound,
   dbInbounds,
   availableNodes,
@@ -267,6 +269,48 @@ export default function InboundFormModal({
   const methods = useForm<InboundFormValues>({ defaultValues: buildAddModeValues() });
   const setV = methods.setValue as unknown as (name: string, value: unknown) => void;
   const getV = methods.getValues as unknown as (name?: string) => unknown;
+  function applyProtocol(next: string) {
+    const settings = createDefaultInboundSettings(next) ?? undefined;
+    setV('settings', settings);
+    if (!NODE_ELIGIBLE_PROTOCOLS[next]) {
+      setV('nodeId', null);
+    }
+    if (next !== Protocols.VLESS) {
+      setV('disableFlow', false);
+    }
+    if (next === Protocols.HYSTERIA) {
+      setV('streamSettings', {
+        network: 'hysteria',
+        security: 'tls',
+        hysteriaSettings: HysteriaStreamSettingsSchema.parse({}),
+        tlsSettings: createHysteriaTlsSettingsWithDefaultCert(),
+        finalmask: {
+          tcp: [],
+          udp: [
+            {
+              type: 'salamander',
+              settings: { password: RandomUtil.randomLowerAndNum(16) },
+            },
+          ],
+        },
+      });
+    } else if (next === Protocols.MASQUE) {
+      setV('streamSettings', {
+        network: 'masque',
+        security: 'tls',
+        masqueSettings: { path: MASQUE_DEFAULT_PATH },
+        tlsSettings: createMasqueTlsSettingsWithDefaultCert(),
+      });
+    } else if (next === Protocols.WIREGUARD || next === Protocols.TUNNEL) {
+      setV('streamSettings', { security: 'none' });
+    } else {
+      const current = getV('streamSettings') as { network?: string } | undefined;
+      if (current?.network === 'hysteria' || current?.network === 'masque' || !current?.network) {
+        setV('streamSettings', { network: 'tcp', security: 'none', tcpSettings: {} });
+      }
+    }
+  }
+
   const control = methods.control;
   const [saving, setSaving] = useState(false);
   const savedInboundId = useRef<number | null>(null);
@@ -476,6 +520,10 @@ export default function InboundFormModal({
         ? withoutClients(rawInboundToFormValues(dbInbound))
         : buildAddModeValues();
     methods.reset(initial);
+    if (mode === 'add' && initialProtocol !== 'vless') {
+      setV('protocol', initialProtocol);
+      applyProtocol(initialProtocol);
+    }
     setFormSession((n) => n + 1);
     realityWatchDraft.current = null;
     savedInboundId.current = null;
@@ -501,7 +549,7 @@ export default function InboundFormModal({
     }
 
     /* eslint-disable-next-line react-hooks/exhaustive-deps */
-  }, [open, mode, dbInbound, methods]);
+  }, [open, mode, dbInbound, methods, initialProtocol]);
 
   useEffect(() => {
     if (!open) return;
@@ -556,45 +604,7 @@ export default function InboundFormModal({
     const sub = methods.watch((_value, { name, type }) => {
       if (name !== 'protocol' || type !== 'change') return;
       const next = getV('protocol') as string;
-      const settings = createDefaultInboundSettings(next) ?? undefined;
-      setV('settings', settings);
-      if (!NODE_ELIGIBLE_PROTOCOLS[next]) {
-        setV('nodeId', null);
-      }
-      if (next !== Protocols.VLESS) {
-        setV('disableFlow', false);
-      }
-      if (next === Protocols.HYSTERIA) {
-        setV('streamSettings', {
-          network: 'hysteria',
-          security: 'tls',
-          hysteriaSettings: HysteriaStreamSettingsSchema.parse({}),
-          tlsSettings: createHysteriaTlsSettingsWithDefaultCert(),
-          finalmask: {
-            tcp: [],
-            udp: [
-              {
-                type: 'salamander',
-                settings: { password: RandomUtil.randomLowerAndNum(16) },
-              },
-            ],
-          },
-        });
-      } else if (next === Protocols.MASQUE) {
-        setV('streamSettings', {
-          network: 'masque',
-          security: 'tls',
-          masqueSettings: { path: MASQUE_DEFAULT_PATH },
-          tlsSettings: createMasqueTlsSettingsWithDefaultCert(),
-        });
-      } else if (next === Protocols.WIREGUARD || next === Protocols.TUNNEL) {
-        setV('streamSettings', { security: 'none' });
-      } else {
-        const current = getV('streamSettings') as { network?: string } | undefined;
-        if (current?.network === 'hysteria' || current?.network === 'masque' || !current?.network) {
-          setV('streamSettings', { network: 'tcp', security: 'none', tcpSettings: {} });
-        }
-      }
+      applyProtocol(next);
     });
     return () => sub.unsubscribe();
     /* eslint-disable-next-line react-hooks/exhaustive-deps */

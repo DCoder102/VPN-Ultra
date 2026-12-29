@@ -105,9 +105,22 @@ const initialUltra = readUltra();
 const initialDark = resolveDark(initialMode, systemPrefersDark());
 applyDom(initialDark, initialUltra && initialDark);
 
+const controls: NonNullable<ThemeConfig['components']> = {
+  Button: { fontWeight: 600, primaryShadow: 'none', defaultShadow: 'none' },
+  Table: { headerBorderRadius: 14, cellPaddingBlock: 14, cellPaddingInline: 16 },
+  Tabs: { horizontalItemGutter: 16, titleFontSize: 14 },
+  Form: { itemMarginBottom: 18, labelFontSize: 13 },
+  Modal: { borderRadiusLG: 22 },
+  Drawer: { paddingLG: 22 },
+  Tag: { borderRadiusSM: 7 },
+  Input: { paddingBlock: 7 },
+  Segmented: { trackPadding: 4 },
+};
 const DARK_TOKENS = {
   colorPrimary: '#39c6bc',
   borderRadius: 10,
+  borderRadiusLG: 16,
+  controlHeight: 36,
   colorBgBase: '#0b1321',
   colorBgLayout: '#0b1321',
   colorBgContainer: '#121f31',
@@ -116,6 +129,8 @@ const DARK_TOKENS = {
 const ULTRA_DARK_TOKENS = {
   colorPrimary: '#39c6bc',
   borderRadius: 10,
+  borderRadiusLG: 16,
+  controlHeight: 36,
   colorBgBase: '#000',
   colorBgLayout: '#000',
   colorBgContainer: '#101013',
@@ -162,6 +177,8 @@ const STATISTIC_TOKENS = {
 const LIGHT_CONTRAST_TOKENS = {
   colorPrimary: '#076f70',
   borderRadius: 10,
+  borderRadiusLG: 16,
+  controlHeight: 36,
   colorTextDescription: 'rgba(0, 0, 0, 0.58)',
   colorTextTertiary: 'rgba(0, 0, 0, 0.58)',
   colorTextPlaceholder: '#767676',
@@ -196,8 +213,9 @@ export function buildAntdThemeConfig(isDark: boolean, isUltra: boolean): ThemeCo
       algorithm: antdTheme.defaultAlgorithm,
       token: LIGHT_CONTRAST_TOKENS,
       components: {
+        ...controls,
         Statistic: STATISTIC_TOKENS,
-        Button: LIGHT_BUTTON_TOKENS,
+        Button: { ...controls.Button, ...LIGHT_BUTTON_TOKENS },
       },
     };
   }
@@ -206,6 +224,7 @@ export function buildAntdThemeConfig(isDark: boolean, isUltra: boolean): ThemeCo
     algorithm: antdTheme.darkAlgorithm,
     token: isUltra ? ULTRA_DARK_TOKENS : DARK_TOKENS,
     components: {
+      ...controls,
       Layout: isUltra ? ULTRA_DARK_LAYOUT_TOKENS : DARK_LAYOUT_TOKENS,
       Menu: isUltra ? ULTRA_DARK_MENU_TOKENS : DARK_MENU_TOKENS,
       Card: isUltra ? ULTRA_DARK_CARD_TOKENS : DARK_CARD_TOKENS,

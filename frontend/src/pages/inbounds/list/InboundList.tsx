@@ -61,6 +61,7 @@ export default function InboundList({
   nodesById,
   hasActiveNode,
   hosts,
+  hideAdd,
   onAddInbound,
   onGeneralAction,
   onRowAction,
@@ -232,14 +233,16 @@ export default function InboundList({
       hoverable
       title={
         <div className="card-toolbar">
-          <Button
-            type="primary"
-            onClick={onAddInbound}
-            icon={<PlusOutlined aria-hidden />}
-            aria-label={t('pages.inbounds.addInbound')}
-          >
-            {!isMobile && t('pages.inbounds.addInbound')}
-          </Button>
+          {!hideAdd && (
+            <Button
+              type="primary"
+              onClick={onAddInbound}
+              icon={<PlusOutlined aria-hidden />}
+              aria-label={t('pages.inbounds.addInbound')}
+            >
+              {!isMobile && t('pages.inbounds.addInbound')}
+            </Button>
+          )}
           <Dropdown trigger={['click']} menu={generalActionsMenu}>
             <Button
               type="primary"

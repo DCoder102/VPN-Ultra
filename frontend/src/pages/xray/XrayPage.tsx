@@ -1,3 +1,5 @@
+import VpnPage from '../vpn/VpnPage';
+import { Sections } from '@/layouts/Sections';
 import { WorkspaceHeader } from '@/layouts/WorkspaceHeader';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -332,6 +334,12 @@ export default function XrayPage() {
                     : 'xray'
               }
             />
+            <Sections />
+            {location.pathname === '/outbound' && (
+              <div style={{ marginBottom: 16 }}>
+                <VpnPage embedded outboundView />
+              </div>
+            )}
             <Spin
               aria-live="off"
               spinning={spinning || !fetched}

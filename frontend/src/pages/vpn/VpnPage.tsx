@@ -1,3 +1,4 @@
+import { Protocols } from '@/schemas/primitives';
 import ServiceCores from './ServiceCores';
 import { WorkspaceHeader } from '@/layouts/WorkspaceHeader';
 import { useEffect, useState, useCallback } from 'react';
@@ -17,7 +18,6 @@ import {
   Space,
   Spin,
   Switch,
-  Tabs,
   Table,
   Dropdown,
   Tag,
@@ -79,16 +79,18 @@ type Tunnels = { vpn: Tunnel[]; ssh: Tunnel[]; kinds: Kind[] };
 type Entry = { id: number; protocol: string; port: number; remark: string; enable: boolean };
 export default function VpnPage({
   embedded = false,
+  outboundView = false,
   xray = [],
   addXray,
   refreshXray,
   children,
 }: {
   embedded?: boolean;
+  outboundView?: boolean;
   children?: (mixed: boolean) => React.ReactNode;
   refreshXray?: () => void;
   xray?: (Entry & { edit: () => void })[];
-  addXray?: () => void;
+  addXray?: (protocol: string) => void;
 } = {}) {
   const [query, setQuery] = useState('');
   const [selection, setSelection] = useState('');
@@ -242,13 +244,14 @@ export default function VpnPage({
     if (list.success && Array.isArray(list.obj)) setListeners(list.obj);
   }, []);
   useEffect(() => {
+    if (outboundView) return;
     const initial = setTimeout(() => void loadBox(), 0);
     const timer = setInterval(() => void loadBox(), 15000);
     return () => {
       clearTimeout(initial);
       clearInterval(timer);
     };
-  }, [loadBox]);
+  }, [loadBox, outboundView]);
   const changeBox = async (action: string) => {
     setPending(true);
     try {
@@ -258,79 +261,10 @@ export default function VpnPage({
       setPending(false);
     }
   };
-  const coreCards = (
+  const totalCores = 1 + Number(!!box) + (data?.catalog.length ?? 0);
+  const installedCores = 1 + Number(!!box?.installed) + installed;
+  const coreCards = !embedded && (
     <Flex vertical gap={18}>
-      <Card title="Xray" extra={<Tag color="blue">{tr('Built in', 'داخلی')}</Tag>}>
-        <Space wrap>
-          <Button href={withBasePath('/panel/inbounds')}>{t('menu.inbounds')}</Button>
-          <Button href={withBasePath('/panel/xray')}>{'Xray Config'}</Button>
-          <Button onClick={() => void HttpUtil.post('/panel/api/server/restartXrayService')}>
-            {tr('Restart', 'راه‌اندازی مجدد')}
-          </Button>
-          <Popconfirm
-            title={tr('Stop Xray?', 'توقف Xray؟')}
-            onConfirm={() => HttpUtil.post('/panel/api/server/stopXrayService')}
-          >
-            <Button danger>{tr('Stop', 'توقف')}</Button>
-          </Popconfirm>
-        </Space>
-      </Card>
-      {box && (
-        <Card
-          title="sing-box"
-          extra={
-            <Tag color={box.running ? 'green' : 'default'}>
-              {box.running
-                ? tr('Running', 'فعال')
-                : box.enabled
-                  ? tr('Enabled, waiting for service or users', 'در انتظار سرویس یا کاربر')
-                  : tr('Inactive', 'غیرفعال')}
-            </Tag>
-          }
-        >
-          <Flex vertical gap={12}>
-            <Typography.Text>AnyTLS · NaiveProxy · Trojan · Hysteria2 / TUIC</Typography.Text>
-            {!box.certificate && (
-              <Alert
-                type="warning"
-                title={tr(
-                  'Set a valid panel TLS certificate first.',
-                  'ابتدا گواهی معتبر پنل را تنظیم کنید.',
-                )}
-              />
-            )}
-            <Space>
-              {box.installed ? (
-                <>
-                  <Switch
-                    checked={box.enabled}
-                    loading={pending}
-                    aria-label="sing-box"
-                    onChange={(on) => void changeBox(on ? 'enable' : 'disable')}
-                  />
-                  <Popconfirm
-                    title={tr('Remove sing-box?', 'حذف sing-box؟')}
-                    onConfirm={() => changeBox('remove')}
-                  >
-                    <Button danger disabled={pending}>
-                      {tr('Remove', 'حذف')}
-                    </Button>
-                  </Popconfirm>
-                </>
-              ) : (
-                <Button
-                  type="primary"
-                  loading={pending}
-                  disabled={!box.certificate || !box.bundled}
-                  onClick={() => void changeBox('install')}
-                >
-                  {tr('Install', 'نصب')}
-                </Button>
-              )}
-            </Space>
-          </Flex>
-        </Card>
-      )}
       <Flex className="vpn-summary" align="center" justify="space-between" gap={12} wrap>
         <div>
           <Typography.Title level={4}>
@@ -355,11 +289,98 @@ export default function VpnPage({
             onClick={() => setFilter(value)}
           >
             {[tr('All', 'همه'), tr('Installed', 'نصب‌شده'), tr('Available', 'قابل نصب')][i]} ·{' '}
-            {[data?.catalog.length ?? 0, installed, (data?.catalog.length ?? 0) - installed][i]}
+            {[totalCores, installedCores, totalCores - installedCores][i]}
           </Button>
         ))}
       </Space>
       <div className="vpn-grid">
+        {' '}
+        {filter !== 'available' && (
+          <Card
+            size="small"
+            title={
+              <Space>
+                <span className="vpn-mark">XR</span>Xray
+              </Space>
+            }
+            extra={<Tag color="blue">{tr('Built in', 'داخلی')}</Tag>}
+          >
+            <Space wrap>
+              <Button href={withBasePath('/panel/inbounds')}>{t('menu.inbounds')}</Button>
+              <Button href={withBasePath('/panel/xray')}>{'Xray Config'}</Button>
+              <Button onClick={() => void HttpUtil.post('/panel/api/server/restartXrayService')}>
+                {tr('Restart', 'راه‌اندازی مجدد')}
+              </Button>
+              <Popconfirm
+                title={tr('Stop Xray?', 'توقف Xray؟')}
+                onConfirm={() => HttpUtil.post('/panel/api/server/stopXrayService')}
+              >
+                <Button danger>{tr('Stop', 'توقف')}</Button>
+              </Popconfirm>
+            </Space>
+          </Card>
+        )}
+        {box && (filter === 'all' || (filter === 'installed') === box.installed) && (
+          <Card
+            size="small"
+            title={
+              <Space>
+                <span className="vpn-mark">SB</span>sing-box
+              </Space>
+            }
+            extra={
+              <Tag color={box.running ? 'green' : 'default'}>
+                {box.running
+                  ? tr('Running', 'فعال')
+                  : box.enabled
+                    ? tr('Enabled, waiting for service or users', 'در انتظار سرویس یا کاربر')
+                    : tr('Inactive', 'غیرفعال')}
+              </Tag>
+            }
+          >
+            <Flex vertical gap={12}>
+              <Typography.Text>AnyTLS · NaiveProxy · Trojan · Hysteria2 / TUIC</Typography.Text>
+              {!box.certificate && (
+                <Alert
+                  type="warning"
+                  title={tr(
+                    'Set a valid panel TLS certificate first.',
+                    'ابتدا گواهی معتبر پنل را تنظیم کنید.',
+                  )}
+                />
+              )}
+              <Space wrap>
+                {box.installed ? (
+                  <>
+                    <Switch
+                      checked={box.enabled}
+                      loading={pending}
+                      aria-label="sing-box"
+                      onChange={(on) => void changeBox(on ? 'enable' : 'disable')}
+                    />
+                    <Popconfirm
+                      title={tr('Remove sing-box?', 'حذف sing-box؟')}
+                      onConfirm={() => changeBox('remove')}
+                    >
+                      <Button danger disabled={pending}>
+                        {tr('Remove', 'حذف')}
+                      </Button>
+                    </Popconfirm>
+                  </>
+                ) : (
+                  <Button
+                    type="primary"
+                    loading={pending}
+                    disabled={!box.certificate || !box.bundled}
+                    onClick={() => void changeBox('install')}
+                  >
+                    {tr('Install', 'نصب')}
+                  </Button>
+                )}
+              </Space>
+            </Flex>
+          </Card>
+        )}
         {data?.catalog
           .filter((c) => filter === 'all' || (filter === 'installed' ? c.installed : !c.installed))
           .map((item) => {
@@ -657,37 +678,72 @@ export default function VpnPage({
       onClick={() => {
         setBusy(true);
         void refresh();
-        void loadBox();
+        if (!outboundView) void loadBox();
         refreshXray?.();
       }}
     >
       {tr('Refresh', 'به‌روزرسانی')}
     </Button>
   );
+  const choices = [
+    ...Object.values(Protocols).map((protocol) => ({
+      protocol,
+      source: 'Xray',
+      key: 'x:' + protocol,
+      disabled: !addXray,
+      onClick: () => addXray?.(protocol),
+    })),
+    ...availableProtocols.map((protocol) => ({
+      protocol,
+      source: ['Mieru', 'TrustTunnel'].includes(protocol) ? protocol : 'sing-box',
+      key: 's:' + protocol,
+      disabled: pending,
+      onClick: () => {
+        setProtocol(protocol);
+        setSelection('create');
+      },
+    })),
+    ...available.map((item) => ({
+      protocol:
+        ({ wgc: 'WireGuard', awg: 'AmneziaWG', mtproto: 'MTProto' } as Record<string, string>)[
+          item.name
+        ] ?? item.title,
+      source: item.title,
+      key: 'w:' + item.name,
+      disabled: locked,
+      onClick: () => setDraft({ name: item.name }),
+    })),
+  ];
+  const grouped = new Map<string, typeof choices>();
+  for (const choice of choices) {
+    const key = choice.protocol.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const group = grouped.get(key) ?? [];
+    group.push(choice);
+    grouped.set(key, group);
+  }
+  const protocolMenu = Array.from(grouped.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, providers]) => {
+      const label =
+        providers.find((item) => item.protocol !== item.protocol.toLowerCase())?.protocol ??
+        providers[0].protocol.toUpperCase();
+      const items = providers.map(({ onClick, disabled, source, key: id }) => ({
+        key: id,
+        label: source,
+        onClick,
+        disabled,
+      }));
+      return items.length > 1 ? { key, label, children: items } : { ...items[0], label };
+    });
   const inbounds = (
     <Card size="small">
       <Flex vertical gap={12}>
         <Flex wrap gap={10} align="center">
           <Dropdown
             trigger={['click']}
+            styles={{ root: { maxHeight: '70dvh', overflowY: 'auto' } }}
             menu={{
-              items: [
-                { key: 'xray', label: 'Xray', onClick: addXray, disabled: !addXray },
-                ...availableProtocols.map((value) => ({
-                  key: 's:' + value,
-                  label: value,
-                  onClick: () => {
-                    setProtocol(value);
-                    setSelection('create');
-                  },
-                })),
-                ...available.map((item) => ({
-                  key: 'w:' + item.name,
-                  label: item.title,
-                  disabled: locked,
-                  onClick: () => setDraft({ name: item.name }),
-                })),
-              ],
+              items: protocolMenu,
             }}
           >
             <Button type="primary" icon={<PlusOutlined aria-hidden />}>
@@ -764,7 +820,7 @@ export default function VpnPage({
           disabled={locked}
           onClick={() => setDraft({ name: 'openvpn', out: true })}
         >
-          {tr('New VPN tunnel', 'تونل خروجی جدید')}
+          {tr('Add VPN outbound', 'افزودن خروجی VPN')}
         </Button>
         <Button disabled={locked} onClick={() => setDraft({ name: 'ssh', out: true })}>
           + SSH
@@ -772,8 +828,8 @@ export default function VpnPage({
       </Space>
       <Typography.Text type="secondary">
         {tr(
-          'Use the tunnel tag in Xray routing rules.',
-          'تگ تونل را در قوانین مسیریابی Xray استفاده کنید.',
+          'Connect this server to another server, then select the outbound tag in routing rules.',
+          'برای ارسال ترافیک از طریق سرور دیگر، اتصال بسازید و تگ خروجی را در قوانین مسیریابی انتخاب کنید.',
         )}
       </Typography.Text>
       {[...(outs?.vpn ?? []), ...(outs?.ssh ?? []).map((o) => ({ ...o, kind: 'ssh' }))].map(
@@ -816,12 +872,12 @@ export default function VpnPage({
       )}
     </Flex>
   );
-  const mixed = !!(listeners.length || ins.length || availableProtocols.length || available.length);
+  const mixed = !outboundView;
   const content = (
     <>
       {holder}
       <Flex vertical gap={16}>
-        {embedded && mixed && inbounds}
+        {embedded && !outboundView && mixed && inbounds}
         {error && <Alert type="error" showIcon title={error} />}
         {!embedded && data && (
           <Space wrap>
@@ -877,17 +933,15 @@ export default function VpnPage({
             )}
           </Card>
         )}
-        {!embedded && !data && coreCards}
-        {!embedded && !data && editor}
-
-        {data && !embedded && (
-          <Tabs
-            defaultActiveKey="cores"
-            items={[
-              { key: 'cores', label: tr('Cores', 'هسته‌ها'), children: coreCards },
-              { key: 'out', label: tr('Tunnels', 'تونل‌ها'), children: tunnels },
-            ]}
-          />
+        {!embedded && coreCards}
+        {outboundView && (
+          <Card
+            size="small"
+            title={tr('VPN and SSH outbounds', 'خروجی‌های VPN و SSH')}
+            extra={refreshButton}
+          >
+            {tunnels}
+          </Card>
         )}
       </Flex>
       {draft && (

@@ -1,3 +1,4 @@
+import { Sections } from '@/layouts/Sections';
 import { WorkspaceHeader } from '@/layouts/WorkspaceHeader';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -219,6 +220,7 @@ export default function SettingsPage() {
         <Layout className="content-shell">
           <Layout.Content id="content-layout" className="content-area">
             <WorkspaceHeader page="settings" />
+            <Sections />
             <Spin
               aria-live="off"
               spinning={spinning || !fetched}

@@ -7,6 +7,7 @@ import { initReactI18next } from 'react-i18next';
 import 'antd/dist/reset.css';
 import '@/styles/utils.css';
 import '@/styles/page-shell.css';
+import '@/styles/ultra.css';
 import '@/styles/page-cards.css';
 
 import { buildAntdThemeConfig } from '@/hooks/useTheme';

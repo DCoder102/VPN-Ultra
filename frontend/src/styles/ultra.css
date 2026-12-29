@@ -1,0 +1,429 @@
+/* The header stays untransformed so the phone dock is viewport-relative. */
+body .vu-heading {
+  position: relative;
+  min-height: 112px;
+  padding: 20px 24px;
+  border-radius: 22px;
+  color: #f6fbff;
+  background:
+    radial-gradient(
+      ellipse at 42% 140%,
+      color-mix(in srgb, var(--signal) 24%, transparent),
+      transparent 70%
+    ),
+    #10243b;
+  box-shadow: 0 12px 25px #0e23350d;
+}
+body .is-ultra .vu-heading {
+  background-color: #0a1018;
+}
+.vu-signal {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 18%;
+  width: 68%;
+  height: 100%;
+  color: var(--signal);
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent, #000 38%, transparent);
+}
+.vu-section {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.vu-symbol {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 54px;
+  height: 54px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--signal) 12%, #10243b);
+  border: 1px solid color-mix(in srgb, var(--signal) 32%, transparent);
+  color: var(--signal);
+  font-size: 26px;
+}
+body .vu-title {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+body .vu-title > span {
+  color: var(--signal);
+  letter-spacing: 0.23em;
+  font-size: 10px;
+}
+body .vu-title h1 {
+  font-size: clamp(21px, 2.1vw, 30px);
+  letter-spacing: -0.02em;
+}
+body .vu-heading nav {
+  background: #07192de8;
+  border-color: #ffffff21;
+  color: #e8f4ff;
+}
+body .vu-heading nav :is(a:hover, button:hover) {
+  background: #ffffff1a;
+  color: white;
+}
+body .vu-heading nav a[aria-current] {
+  background: var(--signal);
+  color: #082338;
+}
+body .vu-heading nav :focus-visible {
+  outline-color: var(--signal);
+}
+body .vu-heading nav button {
+  border-inline-start: 1px solid #ffffff24;
+}
+@media (min-width: 769px) {
+  body .vu-heading nav {
+    position: relative;
+  }
+}
+@media (max-width: 768px) {
+  body .vu-heading {
+    min-height: 86px;
+    padding: 14px;
+    margin: 6px 0 16px;
+  }
+  .vu-symbol {
+    width: 42px;
+    height: 42px;
+    font-size: 21px;
+    border-radius: 14px;
+  }
+  .vu-section {
+    gap: 10px;
+  }
+  .vu-signal {
+    inset-inline-start: 30%;
+  }
+  body .vu-heading nav {
+    border-radius: 20px;
+    box-shadow: 0 6px 24px #0004;
+    background: #0b1c31;
+  }
+  body .content-area {
+    min-width: 0;
+  }
+}
+body .ant-sidebar > .ant-layout-sider {
+  border-inline-end: 1px solid var(--vu-edge);
+}
+body .ant-sidebar .sider-nav :is(.ant-menu-item, .ant-menu-submenu-title) {
+  border-radius: 12px;
+  margin-block: 5px;
+}
+body .ant-sidebar .sider-nav .ant-menu-item-selected {
+  box-shadow: none;
+  background: var(--vu-soft);
+  font-weight: 650;
+}
+body .ant-sidebar .sider-nav .ant-menu-item-selected::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 10px;
+  width: 3px;
+  border-radius: 6px;
+  background: var(--vu-accent);
+}
+body .ant-sidebar .sidebar-command-trigger {
+  border-radius: 14px;
+  background: var(--bg-page);
+  border: 1px solid var(--vu-edge);
+}
+body .content-area .ant-card-small:not(.summary-card) {
+  border-radius: 17px;
+  border-color: var(--vu-edge);
+}
+body .content-area .ant-card-head {
+  border-color: var(--vu-edge);
+  padding-block: 8px;
+}
+body .content-area .ant-card-head-title {
+  font-weight: 650;
+}
+body .content-area .ant-table-wrapper {
+  font-variant-numeric: tabular-nums;
+}
+body .content-area .ant-table-thead th {
+  font-size: 13px;
+}
+body .content-area .ant-table-cell .ant-btn-icon-only {
+  border-radius: 9px;
+}
+body .content-area .ant-table-row-selected > td {
+  background: var(--vu-soft);
+}
+body .content-area .ant-pagination .ant-pagination-item-active {
+  background: var(--vu-soft);
+  border-color: var(--vu-accent);
+}
+body .content-area .ant-pagination .ant-pagination-item-active a {
+  color: var(--vu-accent);
+}
+body .content-area .ant-empty {
+  padding-block: 24px;
+}
+body .content-area .ant-alert {
+  border-radius: 14px;
+}
+body .content-area .ant-tabs-top > .ant-tabs-nav .ant-tabs-tab {
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+body .content-area .ant-tabs-top > .ant-tabs-nav .ant-tabs-tab-active {
+  background: var(--vu-soft);
+}
+body .content-area .ant-tabs-top > .ant-tabs-nav:before {
+  border-color: transparent;
+}
+body .content-area .ant-tabs-top > .ant-tabs-nav .ant-tabs-ink-bar {
+  height: 0;
+}
+body :is(.settings-page, .xray-page) .header-row {
+  padding: 14px;
+  border: 1px solid var(--vu-edge);
+  border-radius: 16px;
+  background: var(--bg-card);
+  align-items: center;
+  row-gap: 12px;
+}
+body :is(.settings-page, .xray-page) .ant-collapse {
+  border-radius: 16px;
+  border-color: var(--vu-edge);
+  background: var(--bg-card);
+}
+body :is(.settings-page, .xray-page) .ant-collapse-header {
+  font-weight: 600;
+}
+body :is(.settings-page, .xray-page) .ant-form-item-label > label {
+  font-weight: 600;
+}
+body .content-area .ov-state {
+  background: var(--bg-page);
+  border: 1px solid var(--vu-edge);
+}
+body .content-area .ov-wide-head {
+  padding-block: 18px;
+}
+body .content-area .ov-strip-grid {
+  border-radius: 18px;
+  background: var(--bg-card);
+}
+body .content-area .ov-tile-number {
+  font-variant-numeric: tabular-nums;
+}
+body .api-docs-page .docs-wrapper {
+  background: var(--bg-card);
+  border: 1px solid var(--vu-edge);
+  border-radius: 20px;
+  padding: clamp(6px, 1vw, 18px);
+}
+body .api-docs-page .swagger-ui .opblock {
+  border-radius: 12px;
+  box-shadow: none;
+}
+body .api-docs-page .swagger-ui .info .title {
+  font-size: clamp(22px, 3vw, 34px);
+}
+body .vpn-page .vpn-page,
+body .inbounds-page .vpn-page {
+  min-height: 0;
+}
+body .vpn-page .vpn-grid .ant-card {
+  border-block-start: 3px solid var(--vu-accent);
+}
+body .content-area .vu-service {
+  position: relative;
+}
+body .content-area .vu-service strong {
+  font-size: 16px;
+}
+body .content-area .vu-service code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+body .content-area .vu-service[data-active='true'] strong::before {
+  display: inline-block;
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-inline-end: 9px;
+  background: var(--vu-accent);
+}
+/* Portal surfaces inherit the document theme even outside the layout. */
+body {
+  --vu-line: #7491aa40;
+  --vu-wash: #508ca20d;
+  --vu-focus: #087572;
+}
+body.dark {
+  --vu-focus: #73ead2;
+  --vu-wash: #77dce00b;
+}
+body .ant-modal .ant-modal-container {
+  border: 1px solid var(--vu-line);
+  box-shadow: 0 32px 88px #03142638;
+}
+body .ant-modal .ant-modal-header {
+  padding-block-end: 15px;
+  margin-block-end: 20px;
+  border-bottom: 1px solid var(--vu-line);
+}
+body .ant-modal .ant-modal-title {
+  font-weight: 680;
+  line-height: 1.55;
+  padding-inline-end: 24px;
+  overflow-wrap: anywhere;
+}
+body .ant-modal .ant-modal-footer {
+  padding-block-start: 16px;
+  border-top: 1px solid var(--vu-line);
+}
+body .ant-modal .ant-form-item-label > label {
+  font-size: 13px;
+  font-weight: 600;
+}
+body .ant-modal .ant-divider-inner-text {
+  color: var(--vu-focus);
+  font-weight: 600;
+}
+body .ant-modal .client-info-header {
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(112deg, #22b3901c, var(--vu-wash));
+  border: 1px solid var(--vu-line);
+}
+body .ant-modal .link-row {
+  background: var(--vu-wash);
+  border: 1px solid var(--vu-line);
+  border-radius: 14px;
+  padding: 12px;
+  gap: 10px;
+}
+body .ant-modal .link-row-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+body .ant-modal .backup-list {
+  display: grid;
+  gap: 12px;
+}
+body .ant-modal .backup-item {
+  border-radius: 14px;
+  border: 1px solid var(--vu-line);
+  background: var(--vu-wash);
+  padding: 16px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+body .ant-modal .backup-title {
+  font-weight: 650;
+}
+body .ant-modal .backup-description {
+  line-height: 1.65;
+}
+@media (max-width: 600px) {
+  body .ant-modal .ant-modal-container {
+    padding: 16px;
+  }
+  body .ant-modal .ant-modal-footer {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  body .ant-modal .ant-modal-footer .ant-btn {
+    margin-inline-start: 0;
+    min-height: 40px;
+  }
+  body .ant-modal .link-row-actions .ant-btn {
+    min-width: 36px;
+    min-height: 36px;
+  }
+  body .content-area .ant-card-small > .ant-card-body {
+    padding: 10px;
+  }
+  body .content-area .ant-card-head-wrapper {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  body .content-area .ant-card-extra {
+    max-width: 100%;
+    white-space: normal;
+  }
+}
+
+.vu-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 0 20px;
+  padding: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--vu-edge);
+  border-radius: 18px;
+}
+.vu-sections a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  color: var(--vu-ink);
+  font-weight: 550;
+  border-radius: 12px;
+}
+.vu-sections a:is([aria-current], :hover) {
+  background: var(--vu-soft);
+  color: var(--vu-accent);
+}
+body .vpn-grid .vpn-mark {
+  background: var(--vu-soft);
+  color: var(--vu-accent);
+  border-radius: 11px;
+  font-weight: 750;
+}
+body .vpn-grid .ant-card-head-wrapper {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+body .vpn-grid .ant-card-extra .ant-tag {
+  white-space: normal;
+}
+body .ant-modal .advanced-panel {
+  border: 1px solid var(--vu-line);
+  background: var(--vu-wash);
+  border-radius: 18px;
+  padding: 16px;
+}
+body .ant-modal .advanced-editor-meta {
+  border-inline-start: 3px solid var(--vu-focus);
+  padding-inline-start: 12px;
+}
+@media (max-width: 768px) {
+  .vu-sections {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vu-sections a {
+    padding: 9px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  body .hosts-page .vu-heading {
+    min-height: 60px;
+    padding-block: 6px;
+  }
+  body .hosts-page:has(.host-card:active) .vu-heading nav {
+    pointer-events: none;
+  }
+}

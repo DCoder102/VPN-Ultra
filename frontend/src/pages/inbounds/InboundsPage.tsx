@@ -484,7 +484,9 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
     });
   }, [openPrompt, refresh, t]);
 
-  const onAddInbound = useCallback(() => {
+  const [initialProtocol, setInitialProtocol] = useState('vless');
+  const onAddInbound = useCallback((protocol = 'vless') => {
+    setInitialProtocol(protocol);
     setFormMode('add');
     setFormDbInbound(null);
     setFormOpen(true);
@@ -951,7 +953,8 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
                             nodesById={nodesById}
                             hasActiveNode={showNodeInfo}
                             hosts={hosts}
-                            onAddInbound={onAddInbound}
+                            onAddInbound={() => onAddInbound()}
+                            hideAdd={mixed}
                             onGeneralAction={onGeneralAction}
                             onRowAction={({ key, dbInbound }) =>
                               onRowAction({ key, dbInbound: dbInbound as unknown as DBInbound })
@@ -988,6 +991,7 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
             onClose={() => setFormOpen(false)}
             onSaved={refresh}
             mode={formMode}
+            initialProtocol={initialProtocol}
             dbInbound={formDbInbound}
             dbInbounds={dbInbounds}
             availableNodes={nodesList}

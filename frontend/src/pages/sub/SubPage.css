@@ -1,18 +1,18 @@
 .subscription-page {
-  --bg-page: #e6e8ec;
+  --bg-page: #eff4f7;
   --bg-card: #ffffff;
   min-height: 100vh;
   background: var(--bg-page);
 }
 
 .subscription-page.is-dark {
-  --bg-page: #1a1b1f;
-  --bg-card: #23252b;
+  --bg-page: #0b1321;
+  --bg-card: #121f31;
 }
 
 .subscription-page.is-dark.is-ultra {
   --bg-page: #000;
-  --bg-card: #101013;
+  --bg-card: #0c1015;
 }
 
 .subscription-page .ant-layout,
@@ -540,4 +540,28 @@ a.sub-row-title:hover {
   .sub-qr-card {
     display: none;
   }
+}
+
+.subscription-page .sub-hero {
+  padding: clamp(16px, 4vw, 36px);
+  border-radius: 24px;
+  background: radial-gradient(ellipse at 12% 0%, #29cfad28, transparent 65%), var(--bg-card);
+  border: 1px solid #639fa73d;
+}
+.subscription-page .sub-big-num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+.subscription-page .sub-stats {
+  border-top: 1px solid #639fa738;
+  padding-top: 16px;
+}
+.subscription-page .ant-tabs-nav {
+  padding-inline: 12px;
+  border-radius: 16px;
+  background: var(--bg-card);
+}
+.subscription-page .ant-card {
+  border-radius: 20px;
+  box-shadow: 0 10px 32px #07192809;
 }

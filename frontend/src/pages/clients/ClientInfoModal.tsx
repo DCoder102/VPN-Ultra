@@ -121,6 +121,7 @@ export default function ClientInfoModal({
   };
   const dateLabel = (ts?: number) => (!ts || ts <= 0 ? '-' : IntlUtil.formatDate(ts, datepicker));
   const [messageApi, messageContextHolder] = message.useMessage();
+  const [profileFilter, setProfileFilter] = useState('');
   const [wgIndex, setWgIndex] = useState(0);
   const [links, setLinks] = useState<string[]>([]);
   const [clientIps, setClientIps] = useState<ClientIpInfo[]>([]);
@@ -146,12 +147,16 @@ export default function ClientInfoModal({
 
   // Clearing on close happens during render; the effect owns only the fetch.
   const { devices, visible } = clientLinks(links, wgIndex);
+  const profiles = visible.map((link) => ({ link, parts: parseLinkParts(link) }));
+  const protocols = Array.from(new Set(profiles.map(({ parts }) => parts?.protocol ?? 'LINK')));
+  const activeFilter = protocols.includes(profileFilter) ? profileFilter : '';
   const openSubId = open ? (client?.subId ?? '') : null;
   const [syncedSubId, setSyncedSubId] = useState(openSubId);
   if (openSubId !== syncedSubId) {
     setSyncedSubId(openSubId);
     setLinks([]);
     setWgIndex(0);
+    setProfileFilter('');
     if (openSubId === null) {
       setClientIps([]);
       setIpsModalOpen(false);
@@ -750,8 +755,27 @@ export default function ClientInfoModal({
                     }))}
                   />
                 )}
-                {visible.map((link, idx) => {
-                  const parts = parseLinkParts(link);
+                {protocols.length > 1 && (
+                  <Select
+                    style={{ width: '100%', marginBlock: 10 }}
+                    aria-label={t('pages.inbounds.protocol')}
+                    value={activeFilter}
+                    onChange={setProfileFilter}
+                    options={[
+                      { value: '', label: t('pages.inbounds.protocol') + ' · ' + profiles.length },
+                      ...protocols.map((value) => ({
+                        value,
+                        label:
+                          value +
+                          ' · ' +
+                          profiles.filter(({ parts }) => (parts?.protocol ?? 'LINK') === value)
+                            .length,
+                      })),
+                    ]}
+                  />
+                )}
+                {profiles.map(({ link, parts }, idx) => {
+                  if (activeFilter && (parts?.protocol ?? 'LINK') !== activeFilter) return null;
                   const fallback = `${t('pages.clients.link')} ${idx + 1}`;
                   const rowTitle = (parts && linkMetaText(parts)) || fallback;
                   const qrRemark = parts?.remark || rowTitle;

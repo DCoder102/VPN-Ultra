@@ -237,6 +237,8 @@ export const Mobile320LongIdentifiersAndInteractions: Story = {
 
     // Real pointer drag cancel does not persist reorder.
     const handleB = canvas.getByRole('button', { name: 'Drag to reorder Backup IPv6 Edge' });
+    // Keep the drop target in the viewport after the menu on the last card scrolls into view.
+    cards[0]!.scrollIntoView({ block: 'center' });
     const cardARect = cards[0]!.getBoundingClientRect();
     const handleRect = handleB.getBoundingClientRect();
     fireEvent.pointerDown(handleB, {
