@@ -388,3 +388,11 @@ func TestResolveEnforce(t *testing.T) {
 		})
 	}
 }
+
+func TestSharedNatStillConsumesSlot(t *testing.T) {
+	ips := []model.ClientIpEntry{{IP: "192.0.2.1"}, {IP: "192.0.2.2"}}
+	kept, banned := selectExclusiveBans(ips, 1, map[string]int{ips[0].IP: 2})
+	if len(kept) != 1 || len(banned) != 1 || banned[0] != ips[1] {
+		t.Fatal(kept, banned)
+	}
+}

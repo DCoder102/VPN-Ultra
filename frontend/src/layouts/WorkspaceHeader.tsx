@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AppstoreOutlined,
@@ -39,53 +40,24 @@ const sections: Record<string, [typeof AppstoreOutlined, string]> = {
   apiDocs: [CodeOutlined, '#eab3ff'],
   settings: [SettingOutlined, '#ffd191'],
 };
-function SignalLines() {
-  return (
-    <svg
-      className="vu-signal"
-      viewBox="0 0 640 140"
-      preserveAspectRatio="none"
-      fill="none"
-      aria-hidden="true"
-    >
-      {Array.from({ length: 22 }, (_, n) => (
-        <path
-          key={n}
-          stroke="currentColor"
-          strokeOpacity={0.19 + n / 70}
-          strokeWidth="1"
-          d={[
-            'M0',
-            80 + n * 3,
-            'C180',
-            -140 + n * 14,
-            '250',
-            240 - n * 10,
-            '400',
-            65 + n * 3,
-            'S550',
-            -60 + n * 12,
-            '640',
-            42 + n * 5,
-          ].join(' ')}
-        />
-      ))}
-    </svg>
-  );
-}
 export function WorkspaceHeader({ page, action }: { page: string; action?: React.ReactNode }) {
-  const { t } = useTranslation();
+  const { t,i18n } = useTranslation();
+  const [dense,setDense]=useState(()=>{try{return localStorage.getItem('vu:compact')==='1'}catch{return false}});
+  useEffect(()=>{
+    document.documentElement.classList.toggle('vu-compact',dense)
+    try{localStorage.setItem('vu:compact',dense?'1':'0')}catch{/* private mode */}
+  },[dense])
+  const densityLabel=i18n.language.startsWith('fa')?'نمای فشرده':'Compact layout';
   const [SectionIcon, tint] = sections[page] ?? [ApiOutlined, '#6cf1d5'];
   const { open } = useCommandPalette();
   return (
-    <header className="vu-heading" style={{ '--signal': tint } as React.CSSProperties}>
-      <SignalLines />
+    <header data-area={page} className="vu-heading" style={{ '--signal': tint } as React.CSSProperties}>
       <div className="vu-section">
         <span className="vu-symbol">
           <SectionIcon aria-hidden />
         </span>
         <div className="vu-title">
-          <span dir="ltr">VPN ULTRA</span>
+          <span dir="ltr">VPN <strong>ULTRA</strong></span>
           <div className="vu-heading-row">
             <h1>{t('menu.' + page)}</h1>
             {action}
@@ -93,6 +65,9 @@ export function WorkspaceHeader({ page, action }: { page: string; action?: React
         </div>
       </div>
       <nav aria-label={t('commandPalette.navigation')}>
+        <button className="vu-density" type="button" aria-pressed={dense} title={densityLabel} aria-label={densityLabel} onClick={()=>setDense(!dense)}>
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d={dense?'M2 3H18M2 8H18M2 13H18M2 18H18':'M2 4H18M2 10H18M2 16H18'}/></svg>
+        </button>
         {shortcuts.map(([key, path, Icon]) => (
           <a
             key={key}

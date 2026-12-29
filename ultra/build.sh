@@ -41,4 +41,13 @@ go build -trimpath -ldflags="-s -w" -o "$work/panel" .
 base=x-ui-linux-$arch.tar.gz
 asset "$base" "https://github.com/MHSanaei/3x-ui/releases/download/v3.13.0/$base"
 bash ultra/sing-box.sh build "$work/sing-box-core"
-python3 ultra/package.py "$work/$base" "$work/panel" "$work/ultra-worker" "$out" "$work/sing-box-core"
+asset mieru-src.tgz https://codeload.github.com/enfein/mieru/tar.gz/refs/tags/v3.41.0
+python3 ultra/mieru.py "$work/mieru-src.tgz" "$work"
+(cd "$work/mieru-3.41.0" && CGO_ENABLED=0 go build -mod=readonly -trimpath -ldflags="-s -w" -o "$work/mieru-core" ./cmd/mita)
+asset TrustTunnel-src.tgz https://codeload.github.com/TrustTunnel/TrustTunnel/tar.gz/refs/tags/v1.3.1
+echo "b9c69d0acdc61413d143a649e12d3858393e54460b1ee48ea8eff0701e437d62  $work/TrustTunnel-src.tgz" | sha256sum -c -
+tar -xzf "$work/TrustTunnel-src.tgz" -C "$work"
+tt="$work/TrustTunnel-1.3.1"
+python3 ultra/trust_metrics.py "$tt"
+(cd "$tt" && CARGO_TARGET_DIR="$tt/target" cargo build --locked --release --bin trusttunnel_endpoint)
+python3 ultra/package.py "$work/$base" "$work/panel" "$work/ultra-worker" "$out" "$work/sing-box-core" "$work/mieru-core" "$tt/target/release/trusttunnel_endpoint" "$tt/LICENSE"

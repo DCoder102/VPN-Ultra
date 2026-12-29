@@ -1,5 +1,6 @@
 import { EditorTitle } from '@/layouts/EditorTitle';
 import { clientLinks } from './clientLinks';
+import { DeviceMeters } from './DeviceMeters';
 import { SavedProfiles } from './ConnectionProfiles';
 import ClientWireguardDevices from './ClientWireguardDevices';
 import { useClientWireguardDevices } from '@/hooks/useClientWireguardDevices';
@@ -754,11 +755,12 @@ export default function ClientInfoModal({
             )}
 
             {client?.email && open && (
+              <><DeviceMeters key={'meter'+client.email} email={client.email} fa={i18n.language.startsWith('fa')} />
               <SavedProfiles
                 key={client.email}
                 email={client.email}
                 fa={i18n.language.startsWith('fa')}
-              />
+              /></>
             )}
             {links.length > 0 && (
               <>

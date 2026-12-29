@@ -121,3 +121,21 @@ for arg, new_arg in (("sock->sk_socket", "sock"), ("new4", "new4->sk")):
 #else
     udp_tunnel_sock_release({arg});
 #endif""")
+
+for svc in ("wgc", "awg"):
+    marker = 'dk := iface + "|" + pk'
+    edit(f"web/service/{svc}.go", marker, """if info.enable && peer.Endpoint != nil {
+                ultraObserve(inbound.Id, info.email, peer.Endpoint.IP.String())
+            }
+            """ + marker)
+
+# Keep authenticated station bindings only in worker memory. The station is
+# associated with a live accounting session before it can count.
+radius = "web/service/radius.go"
+edit(radius, "type RadiusService struct {", """type RadiusService struct {
+    ultraBindings map[string]ultraBinding""")
+edit(radius, "runningRadius = s", "runningRadius = s\n ultraRadius.Store(s)")
+edit(radius, "assign := func(ip string) (net.IP, bool) {", """assign := func(ip string) (net.IP, bool) {
+    s.bindUltraStation(ip, protocol, inboundId, email, station)""")
+edit(radius, "recordOC(ip) // openconnect:", """s.bindUltraStation(ip, protocol, inboundId, email, station)
+    recordOC(ip) // openconnect:""")

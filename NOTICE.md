@@ -26,3 +26,7 @@ component's redistribution requirements, notices and corresponding source.
 No affiliation with or endorsement by the upstream projects or Cisco is implied.
 
 The full build includes [sing-box 1.14.11](https://github.com/SagerNet/sing-box/tree/v1.14.11), copyright 2022 nekohasekai, GPLv3 or later. Dependency changes and reproducible build instructions are in ultra/sing-box.sh.
+
+The full build includes a modified [Mieru 3.41.0](https://github.com/enfein/mieru/tree/v3.41.0) server under GPLv3. The pinned source, session reporting changes and dependency adjustment are documented in ultra/mieru.py and ultra/build.sh.
+
+The bundled [TrustTunnel 1.3.1](https://github.com/TrustTunnel/TrustTunnel/tree/v1.3.1) endpoint is modified to report distinct active client IPs by ultra/trust_metrics.py. Its Apache 2.0 license is included as TrustTunnel-LICENSE.

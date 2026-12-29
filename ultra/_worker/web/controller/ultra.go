@@ -137,6 +137,7 @@ func UltraRoutes(r *gin.Engine) {
 		}
 		c.Next()
 	})
+	r.GET("/live-ips", func(c *gin.Context) { c.JSON(200, service.UltraLiveIPs()) })
 	r.GET("/bridges", func(c *gin.Context) {
 		cfg, err := service.UltraBridges()
 		if err != nil {

@@ -1,3 +1,4 @@
+import { Readout } from '@/layouts/Readout';
 import { WorkspaceHeader } from '@/layouts/WorkspaceHeader';
 import VpnPage from '../vpn/VpnPage';
 import { Collapse } from 'antd';
@@ -872,6 +873,7 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
                         )}
                         <Col span={24}>
                           <Card size="small" hoverable className="summary-card">
+ <Readout kind="traffic" label={'↑ TX'} amount={totals.up} total={totals.up+totals.down} />
                             <Row gutter={[16, 12]}>
                               <Col xs={12} sm={12} md={8}>
                                 <Statistic

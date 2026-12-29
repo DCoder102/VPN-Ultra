@@ -8,9 +8,9 @@ export function UltraMark() {
       fill="none"
       aria-hidden="true"
     >
-      <path d="M2 4L20 0L38 4V20Q38 32 20 44Q2 32 2 20Z" fill="#087575" />
-      <path d="M7 10L14 12L20 26L30 6L35 7L20 36Z" fill="#8affda" />
-      <path d="M7 10L14 12L23 30L20 36Z" fill="white" />
+      <path d="M1 5H11L21 26 16 37Z" fill="#5272ff"/>
+      <path d="M29 5H39L23 39H13Z" fill="#95aaff"/>
+      <path d="M16 5H25L20.5 15Z" fill="#ff854d"/>
     </svg>
   );
 }

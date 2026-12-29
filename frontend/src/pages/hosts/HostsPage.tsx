@@ -1,3 +1,4 @@
+import { Readout } from '@/layouts/Readout';
 import { WorkspaceHeader } from '@/layouts/WorkspaceHeader';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -200,6 +201,7 @@ export default function HostsPage() {
                 <Row gutter={[isMobile ? 8 : 16, isMobile ? 8 : 12]}>
                   <Col span={24}>
                     <Card size="small" hoverable className="summary-card">
+ <Readout kind="hosts" label={t('pages.hosts.summary.enabled')} amount={summary.enabled} total={summary.total} />
                       <Row gutter={[16, 12]}>
                         <Col xs={8} sm={8} md={8}>
                           <Statistic

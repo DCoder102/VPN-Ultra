@@ -293,6 +293,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	controller.SetDistFS(distFS)
 
 	g := engine.Group(basePath)
+	g.POST("/device-meter/v1", ultra.DeviceReport)
 	g.GET("/manifest.webmanifest", controller.ServePWAManifest)
 	g.GET("/pwa-register.js", controller.ServePWARegister)
 	g.GET("/service-worker.js", controller.ServePWAServiceWorker)

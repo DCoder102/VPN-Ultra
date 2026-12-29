@@ -165,24 +165,9 @@ export default function LoginPage() {
           <div className="login-wrapper">
             <aside className="vu-network" aria-hidden="true">
               <svg viewBox="0 0 400 460" fill="none">
-                {Array.from({ length: 18 }, (_, i) => (
-                  <ellipse
-                    key={i}
-                    cx="200"
-                    cy="230"
-                    rx="172"
-                    ry="76"
-                    stroke="currentColor"
-                    strokeOpacity={0.22 + i * 0.024}
-                    transform={'rotate(' + i * 10 + ' 200 230)'}
-                  />
-                ))}
-                {[12, 103, 170, 237, 318].map((a) => (
-                  <g key={a} transform={'rotate(' + a + ' 200 230)'}>
-                    <circle cx="372" cy="230" r="13" fill="currentColor" opacity=".17" />
-                    <circle cx="372" cy="230" r="5" fill="#b5ffe8" />
-                  </g>
-                ))}
+                {Array.from({ length: 19 }, (_, i) => <path key={i}
+                  d={'M-20 '+(30+i*14)+' L140 '+(210+i*9)+' Q200 '+(278+i*9)+' 252 '+(210+i*9)+' L430 '+(i*14)}
+                  stroke={i===11?'#ff945d':'currentColor'} strokeWidth={i===11?7:2} opacity={0.33+i*.034}/>)}
               </svg>
               <UltraMark />
             </aside>

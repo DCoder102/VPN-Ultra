@@ -1,3 +1,4 @@
+import { Readout } from '@/layouts/Readout';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, Col, Row, Statistic, Tooltip } from 'antd';
@@ -49,6 +50,7 @@ export default function NodeSummary({ nodes, fleet, nodesUpdatedAt }: NodeSummar
 
   return (
     <Card size="small" hoverable className="summary-card">
+ <Readout kind="nodes" label={t('pages.nodes.onlineNodes')} amount={totals.online} total={totals.total} />
       <Row gutter={[16, isMobile ? 16 : 12]}>
         <Col xs={12} md={6} lg={3}>
           <Statistic

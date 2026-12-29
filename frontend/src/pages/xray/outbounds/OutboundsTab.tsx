@@ -266,6 +266,10 @@ export default function OutboundsTab({
         }),
     [outbounds, openvpnEnabled, openvpnStatuses],
   );
+  const [focusProtocol,focus]=useState('');
+  const counts=new Map<string,number>();
+  for(const row of rows){const key=row.protocol||'—';counts.set(key,(counts.get(key)??0)+1)}
+  const highlight=counts.has(focusProtocol)?focusProtocol:'';
   const rowsRef = useRef<OutboundRow[]>([]);
   rowsRef.current = rows;
 
@@ -739,6 +743,13 @@ export default function OutboundsTab({
       {modalContextHolder}
       {messageContextHolder}
       <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
+        {rows.length>0&&<div className="vu-routes">
+          <button type="button" onClick={()=>focus('')} aria-pressed={!highlight}>{t('menu.outbounds')} <b>{rows.length}</b></button>
+          {Array.from(counts,([name,count])=><button type="button" key={name} aria-pressed={highlight===name} onClick={()=>focus(highlight===name?'':name)}>
+            <bdi>{name}</bdi> <b>{count}</b>
+            <span style={{width:(100*count/rows.length)+'%'}}/>
+          </button>)}
+        </div>}
         <Row gutter={[12, 12]} align="middle" justify="space-between">
           <Col xs={24} sm={12}>
             <Space size="small" wrap>
@@ -862,6 +873,7 @@ export default function OutboundsTab({
           <Table
             columns={columns}
             dataSource={rows}
+            rowClassName={row=>highlight && (row.protocol||'—')===highlight?'vu-route-focus':''}
             rowKey={(r) => r.key}
             rowSelection={{
               selectedRowKeys: selectedRows.map((r) => r.key),

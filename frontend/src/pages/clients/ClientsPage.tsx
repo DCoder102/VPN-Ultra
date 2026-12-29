@@ -1,3 +1,4 @@
+import { Readout } from '@/layouts/Readout';
 import { WorkspaceHeader } from '@/layouts/WorkspaceHeader';
 import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -1550,6 +1551,7 @@ export default function ClientsPage() {
                 <Row gutter={[isMobile ? 8 : 16, isMobile ? 8 : 12]}>
                   <Col span={24}>
                     <Card size="small" hoverable className="summary-card">
+ <Readout kind="clients" label={t('online')} amount={summary.onlineCount} total={summary.total} />
                       <Row gutter={[16, 12]}>
                         <Col xs={12} sm={8} md={4}>
                           <SummaryStat

@@ -1,4 +1,12 @@
-# VPN Ultra 1.4.0
+# VPN Ultra 1.5.0
+
+برای نصب یا ارتقا روی Linux amd64 با systemd، ابتدا پشتیبان بگیرید و سپس اجرا کنید.
+
+```bash
+curl -fLsS https://raw.githubusercontent.com/DCoder102/VPN-Ultra/v1.5.0/quick-install.sh -o quick-install.sh && sudo bash quick-install.sh
+```
+
+[راهنمای عامل سنجش دستگاه‌های لینوکسی](ultra/DEVICE-METER.md). محدودیت آی‌پی TrustTunnel به گزارش هستهٔ اختصاصی و تنظیمات Fail2ban وابسته است. پورت‌های مستثنا از قانون مسدودسازی را بررسی کنید.
 
 روی Ubuntu 26.04.1 با کرنل `7.0.0-48-generic` نصب پنل، ساخت و بارگذاری ماژول AmneziaWG و عبور ترافیک از WireGuard، AmneziaWG، OpenVPN و OpenConnect آزمایش شده است.
 
@@ -34,11 +42,11 @@ sudo vpn-ultra sing-box install /path/fullchain.pem /path/privkey.pem
 
 ## نصب محلی
 
-از [صفحهٔ انتشار](https://github.com/DCoder102/VPN-Ultra/releases/tag/v1.4.0) فایل ZIP لینوکس و SHA256SUMS را دریافت کنید. در یک پوشهٔ خالی و قابل اعتماد روی ماشین آزمایشی اجرا کنید. اگر بررسی هش ناموفق بود، نصب را متوقف کنید.
+از [صفحهٔ انتشار](https://github.com/DCoder102/VPN-Ultra/releases/tag/v1.5.0) فایل ZIP لینوکس و SHA256SUMS را دریافت کنید. در یک پوشهٔ خالی و قابل اعتماد روی ماشین آزمایشی اجرا کنید. اگر بررسی هش ناموفق بود، نصب را متوقف کنید.
 
 ```bash
 grep 'linux-amd64.zip$' SHA256SUMS | sha256sum -c -
-unzip VPN-Ultra-v1.4.0-linux-amd64.zip
+unzip VPN-Ultra-v1.5.0-linux-amd64.zip
 sha256sum -c x-ui-linux-amd64.tar.gz.sha256
 sudo bash install.sh
 sudo vpn-ultra doctor

@@ -125,6 +125,30 @@ func access(c *gin.Context) {
 	if fresh {
 		p = model.VPNAccess{ClientID: r.Id, Created: r.CreatedAt, Login: "vu" + randomHex(7), Password: randomHex(16), WorkerKey: randomHex(16)}
 	}
+	if !fresh {
+		native := readNative()
+		var box map[string]bytesUsed
+		if boxReady() {
+			box = readBox(&native)
+		}
+		if err := mergeUsage(db, p, r.Email, readVPN(), box, native); err != nil {
+			reply(nil, err)
+			return
+		}
+		if err := db.First(&p, "client_id = ?", r.Id).Error; err != nil {
+			reply(nil, err)
+			return
+		}
+	}
+	if r.TotalGB > 0 {
+		if err := db.Where("email = ?", r.Email).FirstOrCreate(&xray.ClientTraffic{Email: r.Email, Enable: r.Enable, ExpiryTime: r.ExpiryTime, Total: r.TotalGB}).Error; err != nil {
+			reply(nil, err)
+			return
+		}
+		if !withinQuota(db, &r) {
+			r.Enable = false
+		}
+	}
 	prev := p
 	p.Inbounds = ids
 	if err := apply(c.Request.Context(), p, &r); err != nil {
@@ -220,17 +244,21 @@ func SyncClients() {
 		known[r.Id] = r
 	}
 	vpn := readVPN()
+	native := readNative()
 	var box map[string]bytesUsed
 	if boxReady() {
-		box = readBox()
+		box = readBox(&native)
 	}
 	var allowed []model.VPNAccess
 	for _, p := range ps {
 		r, ok := known[p.ClientID]
 		gone := !ok || r.CreatedAt != p.Created
 		if !gone {
-			if err := mergeUsage(db, p, r.Email, vpn, box); err != nil {
+			if err := mergeUsage(db, p, r.Email, vpn, box, native); err != nil {
 				logger.Warning("traffic sync pending for client ", r.Id)
+				if r.TotalGB > 0 {
+					r.Enable = false
+				}
 			}
 			if !withinQuota(db, &r) {
 				r.Enable = false

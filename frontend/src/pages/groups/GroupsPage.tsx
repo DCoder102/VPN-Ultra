@@ -589,6 +589,14 @@ export default function GroupsPage() {
                 <Row gutter={[isMobile ? 8 : 16, isMobile ? 8 : 12]}>
                   <Col span={24}>
                     <Card size="small" hoverable className="summary-card">
+                      {totalClients > 0 && <div className="ul-groups" aria-label={t('pages.groups.totalGroupedClients')}>
+                        {groups.filter(g=>g.clientCount>0).slice().sort((a,b)=>b.clientCount-a.clientCount).slice(0,5).map(g=>
+                          <div key={g.name}>
+                            <bdi>{g.name}</bdi><strong>{g.clientCount}</strong>
+                            <meter min={0} max={totalClients} value={g.clientCount} aria-label={g.name}/>
+                          </div>
+                        )}
+                      </div>}
                       <Row gutter={[16, isMobile ? 16 : 12]}>
                         <Col xs={12} sm={12} md={6}>
                           <Statistic

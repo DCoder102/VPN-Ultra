@@ -79,14 +79,20 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 cd "$work"
+if [[ $name == mieru && -x /usr/local/x-ui/mieru-core ]]; then
+ cp /usr/local/x-ui/mieru-core mita-custom
+elif [[ $name == trusttunnel && -x /usr/local/x-ui/trusttunnel-core ]]; then
+ cp /usr/local/x-ui/trusttunnel-core trust-custom
+else
 curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 --max-time 180 "https://github.com/$asset" -o pkg
 echo "$digest  pkg" | sha256sum -c -
+fi
 mkdir stage
 case "$name" in
  headscale) cp pkg stage/headscale ;;
- trusttunnel) tar -xOf pkg trusttunnel-v1.3.1-linux-x86_64/trusttunnel_endpoint >stage/trusttunnel_endpoint ;;
+ trusttunnel) if [[ -f trust-custom ]]; then cp trust-custom stage/trusttunnel_endpoint; else tar -xOf pkg trusttunnel-v1.3.1-linux-x86_64/trusttunnel_endpoint >stage/trusttunnel_endpoint; fi ;;
  nebula) tar -xzf pkg -C stage nebula nebula-cert ;;
- mieru) tar -xOf pkg mita >stage/mita ;;
+ mieru) if [[ -f mita-custom ]]; then cp mita-custom stage/mita; else tar -xOf pkg mita >stage/mita; fi ;;
  softether)
    tar -xzf pkg
    for tool in vpnserver vpncmd; do
@@ -123,7 +129,9 @@ PrivateTmp=yes
 UMask=0077
 EOF
 case "$name" in
- mieru) echo "Environment=MITA_CONFIG_JSON_FILE=$etc/$config MITA_UDS_PATH=/run/$service/mita.sock" >> unit ;;
+ trusttunnel) echo "AmbientCapabilities=CAP_NET_BIND_SERVICE" >> unit ;;
+ mieru) echo "AmbientCapabilities=CAP_NET_BIND_SERVICE" >> unit
+        echo "Environment=MITA_CONFIG_JSON_FILE=$etc/$config MITA_UDS_PATH=/run/$service/mita.sock" >> unit ;;
  nebula) echo 'AmbientCapabilities=CAP_NET_ADMIN' >>unit ;;
  softether)
    # SoftEther stores its writable configuration next to the executable.
@@ -144,6 +152,8 @@ if [[ ${2:-} == verify ]]; then
   exit 0
 fi
 getent passwd "$user" >/dev/null || useradd --system --user-group --home-dir "/var/lib/$service" --shell /usr/sbin/nologin "$user"
+[[ ! -L /opt/vpn-ultra ]]
+install -d -m 0711 /opt/vpn-ultra
 install -d -m 0755 "$bin"
 install -m 0755 stage/* "$bin/"
 install -d -m 0750 -g "$user" "$etc"

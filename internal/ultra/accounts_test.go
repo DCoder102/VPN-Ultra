@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -36,6 +37,13 @@ func TestPrimaryClientAccess(t *testing.T) {
 	}
 	events := make(chan call, 8)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/live-ips" {
+			var a model.VPNAccess
+			db.First(&a)
+			now := time.Now().Unix()
+			json.NewEncoder(w).Encode([]observation{{2, a.Login, "::ffff:192.0.2.1", now}, {4, a.Login, "192.0.2.1", now}, {3, a.Login, "192.0.2.2", now}, {2, a.Login, "10.0.0.1", now}, {2, "other", "192.0.2.4", now}})
+			return
+		}
 		if r.URL.Path != "/account" || r.Method != http.MethodPost {
 			t.Error("unexpected request")
 			http.Error(w, "bad request", http.StatusBadRequest)
@@ -71,6 +79,9 @@ func TestPrimaryClientAccess(t *testing.T) {
 	if !ok || p.Login != first.Login || len(p.Inbounds) != 2 {
 		t.Fatal("subscription unavailable")
 	}
+	if ips := LiveClientIPs(); len(ips) != 1 || len(ips[r.Email]) != 1 || ips[r.Email]["192.0.2.1"] == 0 {
+		t.Fatal("incorrect source mapping", ips)
+	}
 	vpn := map[string]bytesUsed{p.Login: {4, 6}}
 	box := map[string]bytesUsed{p.Login: {3, 7}}
 	if err := mergeUsage(db, p, r.Email, vpn, box); err != nil {
@@ -99,6 +110,51 @@ func TestPrimaryClientAccess(t *testing.T) {
 	r.TotalGB = 1
 	if !withinQuota(db, r) {
 		t.Fatal("reset replayed usage")
+	}
+	sample := nativeSample{epoch: "one", mieru: parseMieru([]byte("info {\"users\":{\"" + p.Login + "\":{\"UploadBytes\":3,\"DownloadBytes\":4}}}"))}
+	if err := sample.parseTrust(strings.NewReader("[{\"username\":\""+p.Login+"\",\"sessions\":1,\"ip\":\"192.0.2.1\",\"inbound\":8,\"outbound\":5}]"), naiveID); err != nil || len(sample.sources) != 1 {
+		t.Fatal("trust sample")
+	}
+	for range 2 {
+		if err := mergeUsage(db, p, r.Email, vpn, box, sample); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.First(&p, "client_id=?", r.Id).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	r.TotalGB = 20
+	if withinQuota(db, r) {
+		t.Fatal("native counters omitted")
+	}
+	r.TotalGB = 21
+	if !withinQuota(db, r) {
+		t.Fatal("native counters duplicated")
+	}
+	// Adopting a generation must preserve the prior cursor. A restart
+	// may accumulate more bytes than the previous process before polling.
+	for _, step := range []struct {
+		id              string
+		up, down, total int64
+	}{
+		{"first", 3, 7, 20}, {"second", 5, 9, 34}, {"second", 5, 9, 34}, {"second", 6, 10, 36},
+	} {
+		sample.boxEpoch = step.id
+		box[p.Login] = bytesUsed{step.up, step.down}
+		if err := mergeUsage(db, p, r.Email, vpn, box, sample); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.First(&p, "client_id=?", r.Id).Error; err != nil {
+			t.Fatal(err)
+		}
+		r.TotalGB = step.total
+		if withinQuota(db, r) {
+			t.Fatal("missing usage after restart", step)
+		}
+		r.TotalGB++
+		if !withinQuota(db, r) {
+			t.Fatal("replayed usage", step)
+		}
 	}
 	r.TotalGB = 0
 	if _, _, ok := AccessForSub(p.WorkerKey); ok {
@@ -256,5 +312,17 @@ func TestNativeAssignmentIsolation(t *testing.T) {
 	row.Enable = false
 	if f, err := nativeFiles(row, profiles); err != nil || f != nil {
 		t.Fatal("disabled listener")
+	}
+}
+
+func TestBoxSource(t *testing.T) {
+	v, ok := boxSource("live>>>account>>>naive-2147483647>>>2001:db8::1", 12)
+	if !ok || v.ID != naiveID || v.Login != "account" || v.IP != "2001:db8::1" {
+		t.Fatal(v)
+	}
+	for _, name := range []string{"user>>>account>>>traffic>>>uplink", "live>>>account>>>tuic-2>>>192.0.2.1"} {
+		if _, ok := boxSource(name, 12); ok {
+			t.Fatal(name)
+		}
 	}
 }

@@ -6,6 +6,9 @@ export function nativeProfile(
   transport: 'http2' | 'http3' = 'http2',
 ) {
   const address = host.replace(/^\[|\]$/g, '');
+  if (protocol === 'SoftEther') {
+    return ['SoftEther VPN Client', 'Host: ' + address, 'Port: ' + port, 'Virtual Hub: DEFAULT', 'Username: ' + profile.login, 'Password: ' + profile.password].join('\n');
+  }
   if (protocol === 'Mieru') {
     const server = {
       ...(address.includes(':') || /^\d+\.\d+\.\d+\.\d+$/.test(address)

@@ -14,6 +14,9 @@ import (
 )
 
 func boxPort(port int) bool {
+	if port == 19869 {
+		return true
+	}
 	if port == 19867 && boxReady() {
 		return true
 	}

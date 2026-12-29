@@ -2818,6 +2818,9 @@ install_x-ui() {
             if [[ -f /usr/bin/x-ui && ! -L /usr/bin/x-ui ]] && grep -q "^ultra_online_update()" /usr/bin/x-ui; then rm -f /usr/bin/x-ui; fi
             chmod 0755 "$xui_folder/ultra-worker" || exit 1
             install -d -m 0755 /etc/vpn-ultra/managed || exit 1
+            if [[ -d /opt/vpn-ultra && ! -L /opt/vpn-ultra ]]; then
+                chmod a+x /opt/vpn-ultra || exit 1
+            fi
             # The panel cannot chown files. Inherit each dedicated unit's group.
             for vu_core in mieru trusttunnel; do
                 vu_dir=/etc/vpn-ultra/managed/$vu_core
@@ -2825,6 +2828,23 @@ install_x-ui() {
                     vu_group=vu-trusttunnel
                     [[ $vu_core != mieru ]] || vu_group=mita
                     chown root:"$vu_group" "$vu_dir" && chmod 2750 "$vu_dir" || exit 1
+                    vu_unit="/etc/systemd/system/vpn-ultra-$vu_core.service"
+                    vu_stamp="/etc/vpn-ultra/service-owners/$vu_core"
+                    vu_bin="/opt/vpn-ultra/$vu_core"
+                    vu_exe=trusttunnel_endpoint
+                    [[ $vu_core != mieru ]] || vu_exe=mita
+                    if [[ -f $vu_unit && ! -L $vu_unit && -f $vu_stamp && $(sha256sum "$vu_unit") == "$(cat "$vu_stamp")" &&
+                          -x "$xui_folder/$vu_core-core" && ! -L "$vu_bin" && -f "$vu_bin/$vu_exe" && ! -L "$vu_bin/$vu_exe" ]] &&
+                          ! cmp -s "$xui_folder/$vu_core-core" "$vu_bin/$vu_exe"; then
+                        install -m 0755 "$xui_folder/$vu_core-core" "$vu_bin/$vu_exe.next" || exit 1
+                        mv -f "$vu_bin/$vu_exe.next" "$vu_bin/$vu_exe" || exit 1
+                        systemctl try-restart "vpn-ultra-$vu_core.service" || exit 1
+                    fi
+                    if [[ -f $vu_unit && ! -L $vu_unit && -f $vu_stamp && $(sha256sum "$vu_unit") == "$(cat "$vu_stamp")" ]] &&
+                        ! grep -q '^AmbientCapabilities=CAP_NET_BIND_SERVICE$' "$vu_unit"; then
+                        sed -i '/^\[Service\]$/a AmbientCapabilities=CAP_NET_BIND_SERVICE' "$vu_unit" || exit 1
+                        sha256sum "$vu_unit" > "$vu_stamp" || exit 1
+                    fi
                 fi
             done
             install -m 0644 "$xui_folder/vpn-ultra.service" "$xui_service/vpn-ultra.service" || exit 1

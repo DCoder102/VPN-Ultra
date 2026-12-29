@@ -7,7 +7,9 @@ import tarfile
 import zipfile
 
 base, panel, worker, output = map(Path, sys.argv[1:5])
-extra = [('sing-box-core', Path(sys.argv[5]))] if len(sys.argv) == 6 else []
+extra = [('sing-box-core', Path(sys.argv[5]))] if len(sys.argv) >= 6 else []
+if len(sys.argv)==9: extra.extend([("trusttunnel-core", Path(sys.argv[7])),("TrustTunnel-LICENSE",Path(sys.argv[8]))])
+if len(sys.argv)>=7: extra.append(("mieru-core", Path(sys.argv[6])))
 arch = base.name.removeprefix('x-ui-linux-').removesuffix('.tar.gz')
 expected = {
     'amd64':'7aa3b6126dc28e72605965e239cdb18fff87d065f555ac634694713b74ce3086',
@@ -30,10 +32,10 @@ with tarfile.open(base) as src, tarfile.open(archive, 'w:gz', compresslevel=5) a
         if not path.stat().st_size:
             sys.exit('Empty file ' + str(path))
         data = path.read_bytes()
-        if (path in (panel, worker) or filename == "sing-box-core") and (not data.startswith(b'\x7fELF') or data[18:20] != {'amd64':b'>\0','arm64':b'\xb7\0'}[arch]):
+        if (path in (panel, worker) or filename in ("sing-box-core","mieru-core","trusttunnel-core")) and (not data.startswith(b'\x7fELF') or data[18:20] != {'amd64':b'>\0','arm64':b'\xb7\0'}[arch]):
             sys.exit('Wrong Linux executable architecture')
         info=tarfile.TarInfo('x-ui/'+filename)
-        info.mode=0o644 if filename in ('LICENSE','NOTICE.md','vpn-ultra.service') else 0o755
+        info.mode=0o644 if filename in ('LICENSE','TrustTunnel-LICENSE','NOTICE.md','vpn-ultra.service') else 0o755
         info.size=len(data)
         dest.addfile(info,io.BytesIO(data))
     for distro in ('debian','arch','rhel'):

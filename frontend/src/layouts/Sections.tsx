@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useLocation, Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { MenuProps } from 'antd';
@@ -103,12 +103,15 @@ export function useSections() {
 export function Sections() {
   const { pathname, hash } = useLocation();
   const { settingsChildren, xrayChildren } = useSections();
+  const [query, setQuery] = useState('');
+  const {t}=useTranslation();
   const settings = pathname === '/settings';
   if (!settings && pathname !== '/xray') return null;
   const selected = pathname + (hash || (settings ? '#general' : '#basic'));
   return (
     <div className="vu-sections">
-      {(settings ? settingsChildren : xrayChildren).map((item) =>
+      {settings && <input className="ul-find" type="search" value={query} aria-label={t('commandPalette.search')} placeholder={t('commandPalette.search')} onChange={event=>setQuery(event.target.value)} />}
+      {(settings ? settingsChildren : xrayChildren).filter(item=>!settings || !query.trim() || (item && 'label' in item && String(item.label).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))).map((item) =>
         item && 'label' in item && typeof item.key === 'string' ? (
           <Link
             key={item.key}

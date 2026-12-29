@@ -54,7 +54,7 @@ func (r *boxRegistry) add(protocol, remark string, port int) error {
 	if nativeID(protocol) != "" && slices.ContainsFunc(r.Rows, func(v boxListener) bool { return v.Protocol == protocol }) {
 		return errors.New("one listener per native service")
 	}
-	if !slices.Contains([]string{"AnyTLS", "NaiveProxy", "Trojan", "Hysteria2", "TUIC", "Mieru", "TrustTunnel"}, protocol) || port < 1 || port > 65535 || port == 19867 || len(remark) > 96 || len(r.Rows) >= 256 || r.Next < firstBoxID {
+	if !slices.Contains([]string{"AnyTLS", "NaiveProxy", "Trojan", "Hysteria2", "TUIC", "Mieru", "TrustTunnel"}, protocol) || port < 1 || port > 65535 || port == 19867 || port == 19869 || len(remark) > 96 || len(r.Rows) >= 256 || r.Next <= firstBoxID {
 		return errors.New("invalid sing-box listener")
 	}
 	if slices.ContainsFunc(r.Rows, func(v boxListener) bool { return v.Port == port }) {
@@ -78,6 +78,9 @@ func boxListeners(c *gin.Context) {
 	}
 	if c.Request.Method == http.MethodGet {
 		reg.Rows = slices.DeleteFunc(reg.Rows, func(v boxListener) bool { return !listenerReady(v.Protocol) })
+		if port := softPort(); port > 0 {
+			reg.Rows = append(reg.Rows, boxListener{softID, "SoftEther", port, "DEFAULT", true})
+		}
 		c.JSON(200, gin.H{"success": true, "obj": reg.Rows})
 		return
 	}
@@ -145,6 +148,9 @@ func boxListeners(c *gin.Context) {
 	if err = saveBoxRegistry(reg); err != nil {
 		fail("Cannot save listeners")
 		return
+	}
+	if port := softPort(); port > 0 {
+		reg.Rows = append(reg.Rows, boxListener{softID, "SoftEther", port, "DEFAULT", true})
 	}
 	c.JSON(200, gin.H{"success": true, "obj": reg.Rows})
 }

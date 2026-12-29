@@ -110,8 +110,8 @@ export default function ServiceCores() {
       <Flex vertical gap={14}>
         <Typography.Text type="secondary">
           {tr(
-            'Dedicated Mieru and TrustTunnel use panel assignments. Other services manage their own users. Traffic from these services is not included in panel quotas.',
-            'نسخهٔ اختصاصی Mieru و TrustTunnel از کاربران پنل استفاده می‌کند. سایر سرویس‌ها کاربران مستقل دارند. مصرف این سرویس‌ها در سهمیهٔ پنل حساب نمی‌شود.',
+            'Panel-managed Mieru, TrustTunnel and SoftEther accounts share the client quota. Direct Nebula and Headscale connections require a device meter.',
+            'حساب‌های تحت مدیریت پنل در Mieru، TrustTunnel و SoftEther سهمیهٔ مشترک دارند. برای محاسبهٔ ارتباط مستقیم Nebula و Headscale عامل سنجش را روی دستگاه نصب کنید.',
           )}
         </Typography.Text>
         {failed && (

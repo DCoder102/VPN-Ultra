@@ -8,6 +8,7 @@ import '@/styles/page-shell.css';
 import '@/styles/page-cards.css';
 import '@/layouts/WorkspaceHeader.css';
 import '@/styles/ultra.css';
+import '@/styles/studio.css';
 
 import { setupHttp } from '@/api/http-init';
 import { readyI18n } from '@/i18n/react';

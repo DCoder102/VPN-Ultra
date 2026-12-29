@@ -81,6 +81,7 @@ func boxConfig(ps []model.VPNAccess, rows []boxListener) []byte {
 }
 
 func syncBox(ps []model.VPNAccess) {
+	softPoll(nil, ps)
 	if !coreMu.TryLock() {
 		return
 	}
@@ -138,6 +139,9 @@ func checkBox(ids []int) error {
 		return err
 	}
 	for _, id := range ids {
+		if id == softID && softPort() != 0 {
+			continue
+		}
 		if boxID(id) && !slices.ContainsFunc(reg.Rows, func(row boxListener) bool { return row.ID == id && listenerReady(row.Protocol) }) {
 			return errors.New("unknown or unavailable inbound")
 		}

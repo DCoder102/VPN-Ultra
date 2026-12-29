@@ -46,6 +46,10 @@ func Register(api *gin.RouterGroup) {
 
 func forward(c *gin.Context) {
 	op := c.Param("operation")
+	if op == "/devices" {
+		devices(c)
+		return
+	}
 	if op == "/services" {
 		serviceAction(c)
 		return

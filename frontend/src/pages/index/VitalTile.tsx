@@ -55,6 +55,10 @@ export default function VitalTile({
       </div>
 
       <div className="ov-tile-value">
+        <svg className="vu-gauge" viewBox="0 0 52 52" aria-hidden="true" fill="none" strokeWidth="5">
+        <circle cx="26" cy="26" r="21" stroke="currentColor" opacity=".12"/>
+        {available && <circle cx="26" cy="26" r="21" stroke={statusColor || "currentColor"} pathLength="100" strokeDasharray={Math.max(0,Math.min(100,percent))+' 100'} transform="rotate(-90 26 26)" strokeLinecap="round"/>}
+        </svg>
         <span className="ov-tile-number">{available ? percent.toFixed(1) : '—'}</span>
         {available && <span className="ov-tile-unit">%</span>}
       </div>

@@ -89,7 +89,7 @@ func nativeFiles(row boxListener, profiles []model.VPNAccess) (map[string][]byte
 	if host == "" || strings.Contains(host, "*") {
 		return nil, errors.New("a specific certificate name is required")
 	}
-	settings := fmt.Sprintf("listen_address=\"0.0.0.0:%d\"\ncredentials_file=\"credentials.toml\"\nrules_file=\"rules.toml\"\n[forward_protocol.direct]\n[listen_protocols.http2]\n[listen_protocols.quic]\n", row.Port)
+	settings := fmt.Sprintf("listen_address=\"0.0.0.0:%d\"\ncredentials_file=\"credentials.toml\"\nrules_file=\"rules.toml\"\n[metrics]\naddress=\"127.0.0.1:19869\"\nper_client_metrics=true\n[forward_protocol.direct]\n[listen_protocols.http1]\n[listen_protocols.http2]\n[listen_protocols.quic]\n", row.Port)
 	hosts := fmt.Sprintf("[[main_hosts]]\nhostname=%q\ncert_chain_path=\"cert.pem\"\nprivate_key_path=\"key.pem\"\n", host)
 	return map[string][]byte{"vpn.toml": []byte(settings), "hosts.toml": []byte(hosts), "credentials.toml": []byte(credentials.String()), "rules.toml": {}, "cert.pem": a, "key.pem": b}, nil
 }
@@ -186,6 +186,8 @@ func syncNative(ps []model.VPNAccess, rows []boxListener) {
 			op = "stop"
 		} else if !changed {
 			continue
+		} else if exec.Command("systemctl", "is-enabled", "--quiet", "vpn-ultra-"+id+".service").Run() == nil {
+			op = "restart"
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
 		runErr := exec.CommandContext(ctx, "systemctl", op, "vpn-ultra-"+id+".service").Run()

@@ -19,6 +19,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 	"github.com/mhsanaei/3x-ui/v3/internal/mtproto"
+	"github.com/mhsanaei/3x-ui/v3/internal/ultra"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
 	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 
@@ -69,14 +70,16 @@ func (j *CheckClientIpJob) Run() {
 	observed, apiMode := j.collectFromOnlineAPI()
 	// Kernel-mode AmneziaWG peers and MTProto clients never reach Xray, so its online
 	// users cannot see them; the kernel interface and the mtg sidecars report their own.
+	worker := ultra.LiveClientIPs()
 	sidecarSeen := false
-	for _, ips := range []map[string]map[string]int64{amneziawgkern.GetCollector().ClientIPs(), j.mtprotoIPs()} {
+	for _, ips := range []map[string]map[string]int64{amneziawgkern.GetCollector().ClientIPs(), j.mtprotoIPs(), worker} {
 		if len(ips) == 0 {
 			continue
 		}
 		sidecarSeen = true
 		observed = mergeObservedIPs(observed, ips)
 	}
+	ultra.ObserveCoreSources(observed)
 	if !apiMode && !sidecarSeen {
 		// xray is down or predates the online-stats API. There is no access-log
 		// fallback anymore, so there is nothing to do this run.
@@ -99,7 +102,7 @@ func (j *CheckClientIpJob) Run() {
 	if enforce {
 		j.allowlist = j.loadAllowlist()
 	}
-	j.processObserved(observed, enforce, true)
+	j.processWithWorker(observed, enforce, true, worker)
 }
 
 // mergeObservedIPs folds src (email -> ip -> last-seen) into dst, newest sighting winning.
@@ -368,6 +371,9 @@ func (j *CheckClientIpJob) resolveLegacyInbounds(emails []string, inbounds map[s
 // Batch lookups and writes to avoid a transaction per client. Old timestamps
 // on live connections do not make those connections stale.
 func (j *CheckClientIpJob) processObserved(observed map[string]map[string]int64, enforce, observedAreLive bool) bool {
+	return j.processWithWorker(observed, enforce, observedAreLive, nil)
+}
+func (j *CheckClientIpJob) processWithWorker(observed map[string]map[string]int64, enforce, observedAreLive bool, worker map[string]map[string]int64) bool {
 	shouldCleanLog := false
 	now := time.Now().Unix()
 	j.prepareMissingInboundCache(observed, now)
@@ -384,6 +390,12 @@ func (j *CheckClientIpJob) processObserved(observed map[string]map[string]int64,
 		j.checkError(err)
 		return false
 	}
+	// Local-only clients have no Xray listener to disconnect.
+	for email := range worker {
+		if inboundByEmail[email] == nil {
+			inboundByEmail[email] = &model.Inbound{Enable: true, Settings: "{}"}
+		}
+	}
 	ipRowByEmail := j.loadClientIpRows(emails)
 	var unresolved map[string]struct{}
 	if len(inboundByEmail) < len(emails) {
@@ -394,6 +406,13 @@ func (j *CheckClientIpJob) processObserved(observed map[string]map[string]int64,
 	// be recorded under this panel's own guid for cross-node IP attribution.
 	attribution := make(map[string][]model.ClientIpEntry, len(observed))
 
+	// Fail2ban blocks an address for every account on the host.
+	owners := map[string]int{}
+	for _, ips := range observed {
+		for ip := range ips {
+			owners[ip]++
+		}
+	}
 	var bans []pendingBan
 
 	db := database.GetDB()
@@ -467,7 +486,7 @@ func (j *CheckClientIpJob) processObserved(observed map[string]map[string]int64,
 			}
 		}
 
-		candidates, keptLive := j.updateInboundClientIps(tx, clientIpsRecord, inbound, email, limitByEmail[email], ipsWithTime, enforce, observedAreLive)
+		candidates, keptLive := j.updateInboundClientIps(tx, clientIpsRecord, inbound, email, limitByEmail[email], ipsWithTime, enforce, observedAreLive, owners)
 		bans = append(bans, pendingBan{inbound: inbound, email: email, candidates: candidates, keptLive: keptLive})
 	}
 
@@ -484,6 +503,12 @@ func (j *CheckClientIpJob) processObserved(observed map[string]map[string]int64,
 	shouldCleanLog = shouldCleanLog || len(published) > 0
 	clientsCache := make(map[int]disconnectInbound)
 	for _, d := range published {
+		if len(worker[d.email]) > 0 {
+			ultra.DisconnectSoftIPs(d.email, d.candidates)
+		}
+		if d.inbound.Id == 0 {
+			continue
+		}
 		entry := cachedDisconnectInbound(clientsCache, d.inbound)
 		j.disconnectClientTemporarily(d.inbound, d.email, entry.clients, entry.testseed)
 	}
@@ -540,6 +565,23 @@ func selectIpsToBan(live []model.ClientIpEntry, limit int) (kept, banned []model
 	return live[cutoff:], live[:cutoff]
 }
 
+// Shared NAT addresses count toward the limit but cannot be banned safely.
+func selectExclusiveBans(live []model.ClientIpEntry, limit int, owners map[string]int) (kept, banned []model.ClientIpEntry) {
+	if len(owners) == 0 || limit <= 0 || len(live) <= limit {
+		return selectIpsToBan(live, limit)
+	}
+	excess := len(live) - limit
+	for _, entry := range live {
+		if excess > 0 && owners[entry.IP] <= 1 {
+			banned = append(banned, entry)
+			excess--
+			continue
+		}
+		kept = append(kept, entry)
+	}
+	return
+}
+
 func partitionLiveIps(ipMap map[string]int64, observedThisScan map[string]bool) (live, historical []model.ClientIpEntry) {
 	live = make([]model.ClientIpEntry, 0, len(observedThisScan))
 	historical = make([]model.ClientIpEntry, 0, len(ipMap))
@@ -590,7 +632,7 @@ func (j *CheckClientIpJob) delInboundClientIps(tx *gorm.DB, clientEmail string) 
 }
 
 // updateInboundClientIps returns ban candidates; publication must wait for commit.
-func (j *CheckClientIpJob) updateInboundClientIps(tx *gorm.DB, inboundClientIps *model.InboundClientIps, inbound *model.Inbound, clientEmail string, limitIp int, newIpsWithTime []model.ClientIpEntry, enforce, observedAreLive bool) (banCandidates []model.ClientIpEntry, keptLiveCount int) {
+func (j *CheckClientIpJob) updateInboundClientIps(tx *gorm.DB, inboundClientIps *model.InboundClientIps, inbound *model.Inbound, clientEmail string, limitIp int, newIpsWithTime []model.ClientIpEntry, enforce, observedAreLive bool, owners ...map[string]int) (banCandidates []model.ClientIpEntry, keptLiveCount int) {
 	if inbound.Settings == "" {
 		logger.Debug("wrong data:", inbound)
 		return nil, 0
@@ -622,7 +664,11 @@ func (j *CheckClientIpJob) updateInboundClientIps(tx *gorm.DB, inboundClientIps 
 			liveIps, historicalIps := partitionLiveIps(ipMap, observedThisScan)
 			// historical db-only ips are excluded from this count on purpose.
 			limitedIps, allowedIps := j.allowlist.split(liveIps)
-			kept, banned := selectIpsToBan(limitedIps, limitIp)
+			var counts map[string]int
+			if len(owners) > 0 {
+				counts = owners[0]
+			}
+			kept, banned := selectExclusiveBans(limitedIps, limitIp, counts)
 			// Allowlisted addresses stay connected and out of the count: charging them
 			// against the limit would still cut the shared network the entry protects.
 			kept = append(kept, allowedIps...)
